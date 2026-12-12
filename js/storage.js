@@ -5,6 +5,7 @@ export const CLAVES = {
   nombre: 'marenia.nombre',           // último nombre usado
   autoguardado: 'marenia.autoguardado', // última partida del anfitrión
   tutorial: 'marenia.tutorial',       // si ya se vio el tutorial
+  nuevaPartida: 'marenia.nuevaPartida', // últimas opciones de la pantalla de nueva partida
 };
 
 export function leer(clave, porDefecto = null) {

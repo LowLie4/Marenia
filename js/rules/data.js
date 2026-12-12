@@ -142,3 +142,16 @@ export function rendimientoCasilla(tipo, especial) {
   for (const k in extra) r[k] += extra[k];
   return r;
 }
+
+/** Niveles de los bots (ids estables). La IA llega en la fase 5. */
+export const NIVELES_BOT = {
+  tranquilo: { nombre: 'Tranquilo' },
+  normal: { nombre: 'Normal' },
+  ambicioso: { nombre: 'Ambicioso' },
+};
+
+/** Nombres para los bots. */
+export const NOMBRES_BOTS = [
+  'Almirante Brisa', 'Capitana Coral', 'Don Salitre', 'Doña Marea', 'Gobernador Ancla',
+  'La Gaviota', 'Maese Timón', 'Reina Caracola', 'Señor de las Rocas', 'Vieja Bruma',
+];

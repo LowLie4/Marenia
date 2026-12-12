@@ -2,10 +2,34 @@
 import { colFila } from '../rules/hex.js';
 import { COLORES } from '../rules/data.js';
 
-const COLOR = {
+export const COLOR_CASILLA = {
   profunda: '#1f5683', costera: '#3f9cc2', arrecife: '#d9826f', playa: '#ecd894',
   llanura: '#86c25a', bosque: '#4f9440', colina: '#b0a466', montana: '#9a958f',
 };
+
+const COLOR = COLOR_CASILLA;
+
+/** Pinta el mapa en un lienzo 2D con celdas de `celda` píxeles (para minimapa y vistas previas). */
+export function pintarMapa(lienzo, mapa, celda) {
+  const { ancho, alto, casillas } = mapa;
+  lienzo.width = Math.ceil((ancho + 0.5) * celda);
+  lienzo.height = alto * celda;
+  const c = lienzo.getContext('2d');
+  c.fillStyle = COLOR.profunda;
+  c.fillRect(0, 0, lienzo.width, lienzo.height);
+  for (let t = 0; t < ancho * alto; t++) {
+    const [col, fila] = colFila(t, ancho);
+    c.fillStyle = COLOR[casillas[t]];
+    c.fillRect((col + (fila & 1) * 0.5) * celda, fila * celda, celda + 0.5, celda + 0.5);
+  }
+  return c;
+}
+
+/** Centro en píxeles de una casilla en un lienzo pintado con pintarMapa. */
+export function centroPixel(t, ancho, celda) {
+  const [col, fila] = colFila(t, ancho);
+  return [(col + (fila & 1) * 0.5 + 0.5) * celda, (fila + 0.5) * celda];
+}
 
 export class Minimapa {
   constructor(lienzo, estado, alPulsar) {
@@ -18,7 +42,8 @@ export class Minimapa {
     lienzo.width = Math.ceil((ancho + 0.5) * this.celda);
     lienzo.height = alto * this.celda;
     const pulsar = (e) => {
-      if (e.buttons !== 1 && e.type !== 'pointerdown') return;
+      if (e.type === 'pointerdown' && e.button !== 0) return;
+      if (e.type === 'pointermove' && e.buttons !== 1) return;
       const r = lienzo.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * lienzo.width;
       const y = ((e.clientY - r.top) / r.height) * lienzo.height;
@@ -28,22 +53,18 @@ export class Minimapa {
     };
     lienzo.addEventListener('pointerdown', pulsar);
     lienzo.addEventListener('pointermove', pulsar);
+    this.pulsar = pulsar;
     this.dibujarFondo();
   }
 
+  destruir() {
+    this.lienzo.removeEventListener('pointerdown', this.pulsar);
+    this.lienzo.removeEventListener('pointermove', this.pulsar);
+  }
+
   dibujarFondo() {
-    const { ancho, alto, casillas } = this.estado.mapa;
     const fondo = document.createElement('canvas');
-    fondo.width = this.lienzo.width;
-    fondo.height = this.lienzo.height;
-    const c = fondo.getContext('2d');
-    c.fillStyle = COLOR.profunda;
-    c.fillRect(0, 0, fondo.width, fondo.height);
-    for (let t = 0; t < ancho * alto; t++) {
-      const [col, fila] = colFila(t, ancho);
-      c.fillStyle = COLOR[casillas[t]];
-      c.fillRect((col + (fila & 1) * 0.5) * this.celda, fila * this.celda, this.celda + 0.5, this.celda + 0.5);
-    }
+    pintarMapa(fondo, this.estado.mapa, this.celda);
     this.fondo = fondo;
   }
 
@@ -58,10 +79,7 @@ export class Minimapa {
     const { ancho } = estado.mapa;
     const c = this.ctx, s = this.celda;
     c.drawImage(this.fondo, 0, 0);
-    const pos = (t) => {
-      const [col, fila] = colFila(t, ancho);
-      return [(col + (fila & 1) * 0.5 + 0.5) * s, (fila + 0.5) * s];
-    };
+    const pos = (t) => centroPixel(t, ancho, s);
     for (const ci of Object.values(estado.ciudades)) {
       const [x, y] = pos(ci.casilla);
       c.fillStyle = this.colorDe(ci.dueno);

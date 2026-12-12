@@ -58,11 +58,19 @@ export class Escena {
     this.mapa3d.rejilla.visible = ajustes.rejilla !== false;
 
     this.control = new ControlCamara(this.camara, r.domElement, this.mapa3d.limites);
+    this.control.velocidad = ajustes.velocidadCamara ?? 1;
+    // Modo vitrina: fondo animado del menú, sin ratón ni teclado.
+    this.vitrina = !!ajustes.vitrina;
+    if (this.vitrina) {
+      this.control.activa = false;
+      this.control.distancia = 30;
+    }
 
     // Anillos de casilla: uno para el ratón y otro para la selección.
     this.anilloHover = crearAnillo('#ffffff', 0.55);
     this.anilloSel = crearAnillo('#ffd84a', 0.95);
-    escena.add(this.anilloHover, this.anilloSel);
+    this.anilloGuia = crearAnillo('#4ad8ff', 0.9);
+    escena.add(this.anilloHover, this.anilloSel, this.anilloGuia);
 
     this.grupoFiguras = new THREE.Group();
     escena.add(this.grupoFiguras);
@@ -71,7 +79,7 @@ export class Escena {
     this.raycaster = new THREE.Raycaster();
     this.raton = new THREE.Vector2();
     this.ratonDentro = false;
-    this.instalarRaton();
+    if (!this.vitrina) this.instalarRaton();
 
     this._redimensionar = () => this.redimensionar();
     window.addEventListener('resize', this._redimensionar);
@@ -150,7 +158,10 @@ export class Escena {
     });
     el.addEventListener('dblclick', (e) => {
       const t = this.casillaBajo(e);
-      if (t >= 0) this.centrarEn(t);
+      if (t >= 0) {
+        this.centrarEn(t);
+        this.eventos.alCentrar?.(t);
+      }
     });
   }
 
@@ -187,6 +198,25 @@ export class Escena {
     this.control.centrarEn(x, z);
   }
 
+  /** Marca una casilla con el anillo guía (tutorial). -1 la quita. */
+  guiar(t) {
+    colocarAnillo(this.anilloGuia, t, this.mapa3d);
+  }
+
+  /** Posición actual de la cámara (para el tutorial y para conservarla al rehacer la escena). */
+  estadoCamara() {
+    const c = this.control;
+    return { x: c.objetivo.x, z: c.objetivo.z, distancia: c.distancia, giro: c.giro };
+  }
+
+  ponerCamara({ x, z, distancia, giro }) {
+    const c = this.control;
+    c.objetivo.set(x, 0, z);
+    c.destino = null;
+    c.distancia = distancia;
+    c.giro = giro;
+  }
+
   ponerRejilla(visible) {
     this.mapa3d.rejilla.visible = visible;
   }
@@ -203,6 +233,7 @@ export class Escena {
     requestAnimationFrame(this.bucle);
     const dt = Math.min(this.reloj.getDelta(), 0.1);
     const tiempo = this.reloj.elapsedTime;
+    if (this.vitrina) this.control.giro += dt * 0.04;
     this.control.actualizar(dt);
     // El sol sigue a la cámara para que la sombra cubra lo que se ve.
     const o = this.control.objetivo;
@@ -212,6 +243,7 @@ export class Escena {
     if (this.ratonDentro && !this.control.arrastre) this.ponerHover(this.casillaRayo(this.raton));
     const pulso = 0.85 + Math.sin(tiempo * 4) * 0.1;
     this.anilloSel.scale.setScalar(pulso);
+    this.anilloGuia.scale.setScalar(0.75 + Math.sin(tiempo * 5) * 0.2);
     this.renderer.render(this.escena, this.camara);
   }
 
