@@ -1,5 +1,6 @@
 // Estado de la partida: crearlo, copiarlo, serializarlo y validarlo. Lógica pura.
 import { generarMapa } from './mapgen.js';
+import { actualizarExplorado } from './fog.js';
 import { vecinos } from './hex.js';
 import { CASILLAS, COLORES, UNIDADES, IDS_CASILLAS, IDS_ESPECIALES, IDS_RECURSOS } from './data.js';
 
@@ -51,15 +52,23 @@ export function crearPartida({ semilla, jugadores, opciones = {} }) {
       tecnologias: [],
       investigando: null,
       prestigio: 0,
+      prestigioExtra: 0,
+      batallas: 0,
+      capitalFundada: false,
+      terminado: false,
       inicio: mapa.inicios[k],
     })),
     ciudades: {},
     unidades: {},
     diplomacia: {},
+    pactos: {},
     tratos: [],
     explorado: {},
     siguienteId: 1,
     historial: [],
+    sucesos: [],
+    ganador: null,
+    motivoVictoria: null,
   };
   // Todas las parejas empiezan en paz.
   for (let a = 0; a < jugadores.length; a++) {
@@ -73,6 +82,7 @@ export function crearPartida({ semilla, jugadores, opciones = {} }) {
     crearUnidad(estado, j.id, 'explorador', libres[0] ?? j.inicio);
     crearUnidad(estado, j.id, 'lancero', libres[1] ?? j.inicio);
   }
+  actualizarExplorado(estado);
   return estado;
 }
 
@@ -84,7 +94,10 @@ export function nuevoId(estado, prefijo) {
 export function crearUnidad(estado, dueno, tipo, casilla) {
   const def = UNIDADES[tipo];
   const id = nuevoId(estado, 'u');
-  estado.unidades[id] = { id, dueno, tipo, casilla, vida: def.vida, mov: def.mov, aBordo: null, carga: [] };
+  estado.unidades[id] = {
+    id, dueno, tipo, casilla, vida: def.vida, vidaMax: def.vida, mov: def.mov,
+    aBordo: null, carga: [], destino: null, objetivo: null, combatio: false,
+  };
   return estado.unidades[id];
 }
 

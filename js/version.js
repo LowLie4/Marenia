@@ -1,7 +1,22 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.0',
+    fecha: '2026-12-12',
+    titulo: '¡Ya se puede jugar!',
+    cambios: [
+      'Motor de reglas: órdenes validadas, turnos simultáneos y resolución en orden fijo y determinista.',
+      'Movimiento con A* por pasos y a la vez, embarcar y desembarcar, y choques entre enemigos.',
+      'Ciudades: fundar, territorio, casillas trabajadas, crecimiento, edificios y unidades.',
+      'Economía con producción, mantenimiento, hambre y previsión del saldo.',
+      'Combate con terreno, murallas y apoyo de vecinos, y previsión exacta; conquista de ciudades.',
+      'Niebla de guerra con lo explorado y vista filtrada por jugador.',
+      'Diplomacia: guerra, paz, alianzas y tratos de recursos.',
+      'Ruinas y pecios con premios, prestigio y condiciones de victoria.',
+    ],
+  },
   {
     version: '0.2.0',
     fecha: '2026-12-12',
