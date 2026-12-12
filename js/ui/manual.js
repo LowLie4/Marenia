@@ -16,7 +16,6 @@ export const SECCIONES = [
   { id: 'turnos', nombre: 'Turnos y victoria' },
 ];
 
-const pronto = (fase) => `<p class="aviso-fase">🛠️ Esto aún no se puede jugar: llega en la <b>fase ${fase}</b> del desarrollo.</p>`;
 
 const coste = (c) => textoRendimiento({ comida: 0, madera: 0, piedra: 0, oro: 0, ...c });
 const nombreTec = (id) => (id ? TECNOLOGIAS[id].nombre : '—');
@@ -33,9 +32,13 @@ export const CONTROLES = [
   ['G', 'Mostrar u ocultar la rejilla'],
   ['?', 'Ver los controles'],
   ['Esc', 'Cancelar, cerrar o abrir el menú'],
-  ['Espacio', 'Siguiente unidad sin órdenes (fase 2)'],
-  ['Intro', 'Terminar el turno (fase 2)'],
-  ['F · B · T · D', 'Fundar · Construir · Tecnologías · Diplomacia (más adelante)'],
+  ['Espacio', 'Siguiente unidad sin órdenes'],
+  ['Intro', 'Terminar el turno'],
+  ['F', 'Fundar ciudad con el colono elegido'],
+  ['B', 'Panel de la ciudad: qué construir'],
+  ['T', 'Tecnologías'],
+  ['D', 'Diplomacia (toque corto; mantenida mueve la cámara)'],
+  ['L', 'Abrir o cerrar el registro de sucesos'],
 ];
 
 export function tablaControles() {
@@ -93,7 +96,7 @@ const CONTENIDO = {
     ${Object.values(ESPECIALES).map((e) => `<tr><td><b>${e.nombre}</b></td><td>${e.en.map((c) => CASILLAS[c].nombre).join(', ')}</td><td>${textoRendimiento({ comida: 0, madera: 0, piedra: 0, oro: 0, ...e.rinde })}</td></tr>`).join('')}
     </tbody></table>`,
 
-  ciudades: () => `${pronto(2)}
+  ciudades: () => `
     <ul>
       <li>Se fundan con un <b>colono</b> en una casilla de tierra a <b>3 casillas o más</b> de otra ciudad.</li>
       <li>Trabajan las casillas de alrededor (radio 1 y, al crecer, radio 2) y crecen con la comida.</li>
@@ -105,7 +108,7 @@ const CONTENIDO = {
     ${Object.values(EDIFICIOS).map((e) => `<tr><td><b>${e.nombre}</b></td><td>${coste(e.coste)}</td><td>${e.turnos}</td><td>${nombreTec(e.requiere)}</td><td>${escapar(e.efecto)}</td></tr>`).join('')}
     </tbody></table>`,
 
-  unidades: () => `${pronto('2 a 4')}
+  unidades: () => `
     <ul>
       <li>Las unidades de tierra cruzan el mar <b>embarcadas</b> en una balsa o una carabela. Desembarcar gasta todo el movimiento del turno.</li>
       <li>Hace falta un <b>puerto</b> en la ciudad para construir barcos.</li>
@@ -118,7 +121,7 @@ const CONTENIDO = {
     </tbody></table>
     <p><small>❤ vida · ⚔ ataque · 🛡 defensa · 👣 movimiento · 👁 visión</small></p>`,
 
-  tecnologias: () => `${pronto(8)}
+  tecnologias: () => `
     <p>Se investigan con <b>oro</b> a lo largo de varios turnos. Cada una desbloquea algo concreto.</p>
     <div class="ramas">${['mar', 'guerra', 'prosperidad'].map((rama) => `
       <div class="rama"><h3>${{ mar: '⛵ Mar', guerra: '⚔️ Guerra', prosperidad: '🌾 Prosperidad' }[rama]}</h3>
@@ -127,7 +130,7 @@ const CONTENIDO = {
         ${escapar(t.da)}${t.previas.length ? `<br><small>Antes: ${t.previas.map(nombreTec).join(', ')}</small>` : ''}</div>`).join('')}
       </div>`).join('')}</div>`,
 
-  turnos: () => `${pronto('2 a 8')}
+  turnos: () => `
     <h3>Fase de órdenes</h3>
     <p>Todos planean a la vez: mover (verás la ruta y los turnos que tardará), atacar, fundar, construir,
     investigar, comerciar o proponer tratos. Puedes cambiar tus órdenes hasta pulsar «Terminar turno».
@@ -145,7 +148,7 @@ const CONTENIDO = {
     <p>Después verás una repetición animada y un registro de lo que ha pasado.</p>
     <h3>Diplomacia</h3>
     <p>Entre cada pareja de jugadores hay <b>guerra</b>, <b>paz</b> o <b>alianza</b> (con visión compartida).
-    Se pueden proponer tratos: intercambiar recursos, paz, alianza o paso por territorio. Romper la paz cuesta prestigio.</p>
+    Se pueden proponer tratos con <kbd>D</kbd>: intercambiar recursos (una vez o cada turno), paz o alianza. Romper la paz cuesta prestigio.</p>
     <h3>Cómo se gana</h3>
     <ul>
       <li>🏆 <b>Prestigio</b>: el primero en llegar a la meta. Dan prestigio las ciudades, la población, los templos, las tecnologías, las islas controladas enteras y las batallas ganadas.</li>

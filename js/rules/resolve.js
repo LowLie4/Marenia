@@ -145,11 +145,11 @@ export function resolverTurno(estadoEntrada, paquetes = {}) {
     u.mov = 0;
     anim.push({ tipo: 'combate', unidad: u.id, defensor: def.id, de: u.casilla, a: c.objetivo, danioAtacante: r.danioAtacante, danioDefensor: r.danioDefensor, muereAtacante: r.muereAtacante, muereDefensor: r.muereDefensor });
     const A = `${art(u) === 'la' ? 'La' : 'El'} ${nombreU(u)} de ${deJ(e, u.dueno)}`;
-    const D = `${art(def)} ${nombreU(def)} de ${deJ(e, def.dueno)}`;
+    const D = `${art(def) === 'la' ? 'a la' : 'al'} ${nombreU(def)} de ${deJ(e, def.dueno)}`;
     let texto;
-    if (r.muereDefensor) texto = `⚔️ ${A} ${esBarco(def) ? 'hunde' : 'derrota'} a ${D} ${lugarDe(e, c.objetivo)}.`;
-    else if (r.muereAtacante) texto = `⚔️ ${A} cae al atacar a ${D} ${lugarDe(e, c.objetivo)}.`;
-    else texto = `⚔️ ${A} ataca a ${D} ${lugarDe(e, c.objetivo)} (−${r.danioAtacante} ❤ / −${r.danioDefensor} ❤).`;
+    if (r.muereDefensor) texto = `⚔️ ${A} ${esBarco(def) ? 'hunde' : 'derrota'} ${D} ${lugarDe(e, c.objetivo)}.`;
+    else if (r.muereAtacante) texto = `⚔️ ${A} cae al atacar ${D} ${lugarDe(e, c.objetivo)}.`;
+    else texto = `⚔️ ${A} ataca ${D} ${lugarDe(e, c.objetivo)} (−${r.danioAtacante} ❤ / −${r.danioDefensor} ❤).`;
     suceso({ tipo: 'combate', casilla: c.objetivo, jugadores: [u.dueno, def.dueno], texto });
     if (r.muereDefensor) { jugador(e, u.dueno).batallas++; matar(def); }
     if (r.muereAtacante) { jugador(e, def.dueno).batallas++; matar(u); continue; }

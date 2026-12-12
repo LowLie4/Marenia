@@ -57,6 +57,19 @@
     <canvas id="minimapa"></canvas>
   </aside>
 
+  <aside id="registro" hidden>
+    <button id="btn-registro" title="Registro de sucesos (L)">📜 Sucesos <b id="num-sucesos">0</b></button>
+    <ol id="lista-sucesos"></ol>
+  </aside>
+
+  <button id="btn-turno" hidden>Terminar turno</button>
+
+  <div id="repeticion" hidden>
+    <span>⏳ Así ha ido el turno…</span>
+    <button id="btn-acelerar" title="Más rápido">⏩ Acelerar</button>
+    <button id="btn-saltar" title="Saltar la repetición (Esc)">⏭ Saltar</button>
+  </div>
+
   <div id="tooltip" hidden></div>
   <div id="avisos" aria-live="polite"></div>
   <section id="tutorial" hidden></section>
@@ -70,8 +83,10 @@
         <button id="btn-rapida" class="primario grande">⚡ Partida rápida <small>1 bot · mapa pequeño</small></button>
         <button id="btn-nueva">🗺️ Nueva partida</button>
         <button id="btn-tutorial">🎓 Tutorial</button>
+        <button id="btn-importar">📂 Importar partida</button>
         <button id="btn-como">📖 Cómo se juega</button>
         <button id="btn-ajustes-menu">⚙️ Ajustes</button>
+        <button id="btn-continuar" hidden>▶️ Continuar partida <small></small></button>
         <button disabled title="Llegará en la fase 6">🌐 Multijugador <small>próximamente</small></button>
       </nav>
       <p class="pie">v<span id="version"></span> · <a href="#" id="ver-cambios">novedades</a></p>
@@ -88,7 +103,13 @@
           <div class="campo">Tu color <div id="np-colores" class="colores"></div></div>
           <div class="campo">Jugadores <div id="np-num" class="segmentos"></div></div>
           <ul id="np-huecos" class="huecos"></ul>
-          <p class="nota">Los bots aún no juegan: su inteligencia llega en la fase 5.</p>
+          <div class="campo">Duración
+            <div class="segmentos">
+              <label title="Límite de 40 turnos y 200 de prestigio"><input type="radio" name="np-duracion" value="40"> Corta</label>
+              <label title="Límite de 60 turnos y 300 de prestigio"><input type="radio" name="np-duracion" value="60" checked> Normal</label>
+              <label title="Límite de 90 turnos y 450 de prestigio"><input type="radio" name="np-duracion" value="90"> Larga</label>
+            </div>
+          </div>
           <div class="campo">Mapa
             <div class="segmentos">
               <label><input type="radio" name="np-tam" value="normal" checked> Normal</label>
@@ -121,6 +142,7 @@
         <button data-abrir="manual">📖 Cómo se juega</button>
         <button data-abrir="ayuda">⌨️ Controles</button>
         <button data-abrir="ajustes">⚙️ Ajustes</button>
+        <button id="btn-exportar">💾 Exportar partida</button>
         <button id="btn-salir">🚪 Salir al menú principal</button>
       </nav>
     </div>
@@ -165,11 +187,88 @@
           <select name="velocidadCamara"><option value="0.6">Lenta</option><option value="1">Normal</option><option value="1.6">Rápida</option></select>
         </label>
       </fieldset>
+      <fieldset>
+        <legend>Partida</legend>
+        <label class="campo">Sonido <input type="checkbox" name="sonido"></label>
+        <label class="campo">Repetición del turno
+          <select name="repeticion"><option value="1">Normal</option><option value="2">Rápida</option><option value="0">Sin repetición</option></select>
+        </label>
+      </fieldset>
       <div class="acciones">
         <button type="button" id="aj-tutorial">Volver a ofrecer el tutorial</button>
         <button type="button" id="aj-restaurar">Restaurar</button>
         <button type="button" class="cerrar primario">Hecho</button>
       </div>
+    </form>
+  </section>
+
+  <!-- Ciudad -->
+  <section id="ciudad" class="capa lateral" hidden>
+    <div class="tarjeta ancha">
+      <h2>Ciudad</h2>
+      <div class="navegar"></div>
+      <div id="contenido-ciudad"></div>
+      <div class="acciones"><button class="cerrar primario">Hecho</button></div>
+    </div>
+  </section>
+
+  <!-- Tecnologías -->
+  <section id="tecnologias" class="capa" hidden>
+    <div class="tarjeta ancha">
+      <h2>💡 Tecnologías</h2>
+      <div id="contenido-tecs"></div>
+      <div class="acciones"><button class="cerrar primario">Hecho</button></div>
+    </div>
+  </section>
+
+  <!-- Diplomacia -->
+  <section id="diplomacia" class="capa" hidden>
+    <div class="tarjeta ancha">
+      <h2>🕊️ Diplomacia</h2>
+      <div id="contenido-diplo"></div>
+      <div class="acciones"><button class="cerrar primario">Hecho</button></div>
+    </div>
+  </section>
+
+  <!-- Comercio -->
+  <section id="comercio" class="capa" hidden>
+    <form id="form-comercio" class="tarjeta">
+      <h2>⚖️ Proponer un trato</h2>
+      <div id="contenido-comercio"></div>
+      <div class="acciones"><button type="button" class="cerrar-comercio">Cancelar</button><button type="submit" class="primario">Proponer</button></div>
+    </form>
+  </section>
+
+  <!-- Fin de la partida -->
+  <section id="fin" class="capa" hidden>
+    <div class="tarjeta ancha">
+      <h2 id="fin-titulo">Fin de la partida</h2>
+      <p id="fin-texto"></p>
+      <div id="fin-clasificacion"></div>
+      <div id="fin-graficas"></div>
+      <div class="acciones"><button id="fin-mapa">🗺️ Ver el mapa</button><button id="fin-menu" class="primario">Volver al menú</button></div>
+    </div>
+  </section>
+
+  <!-- Exportar -->
+  <section id="exportar" class="capa" hidden>
+    <div class="tarjeta">
+      <h2>💾 Exportar partida</h2>
+      <p>Guarda este código o el archivo para seguir la partida en otro navegador u otro día. La partida también se guarda sola cada turno en este navegador.</p>
+      <textarea id="codigo-exportar" readonly rows="6"></textarea>
+      <div class="acciones"><button id="btn-copiar">📋 Copiar código</button><button id="btn-descargar">⬇️ Descargar archivo</button><button class="cerrar primario">Cerrar</button></div>
+    </div>
+  </section>
+
+  <!-- Importar -->
+  <section id="importar" class="capa" hidden>
+    <form id="form-importar" class="tarjeta">
+      <h2>📂 Importar partida</h2>
+      <p>Pega un código de partida o elige un archivo exportado. Si en la partida hay huecos de otras personas, los llevarán bots.</p>
+      <textarea id="codigo-importar" rows="6" placeholder="MAR1:…"></textarea>
+      <label class="campo">o un archivo <input type="file" id="archivo-importar" accept=".json,application/json,text/plain"></label>
+      <p id="error-importar" class="falta" hidden></p>
+      <div class="acciones"><button type="button" class="cerrar">Volver</button><button type="submit" class="primario">Cargar</button></div>
     </form>
   </section>
 
@@ -186,7 +285,7 @@
   <section id="confirmar" class="capa" hidden>
     <div class="tarjeta estrecha">
       <h2></h2>
-      <p></p>
+      <div class="texto"></div>
       <div class="acciones"><button class="no"></button><button class="si primario"></button></div>
     </div>
   </section>

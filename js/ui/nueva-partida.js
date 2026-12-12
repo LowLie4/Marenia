@@ -146,6 +146,7 @@ export class PantallaNueva {
     const jugadores = cols.map((color, k) => (k === 0
       ? { nombre, color }
       : { nombre: NOMBRES_BOTS[(k - 1) % NOMBRES_BOTS.length], color, bot: { nivel: this.op.niveles[k] || 'normal', personalidad: null } }));
-    this.alEmpezar({ jugadores, semilla: Number(this.op.semilla) >>> 0 || semillaNueva(), pequeno: this.op.pequeno });
+    const duracion = Number($('input[name=np-duracion]:checked')?.value) || 60;
+    this.alEmpezar({ jugadores, semilla: Number(this.op.semilla) >>> 0 || semillaNueva(), pequeno: this.op.pequeno, duracion });
   }
 }

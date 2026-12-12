@@ -46,11 +46,12 @@ export function aviso(texto, tipo = 'info', ms = 2600) {
 }
 
 /** Diálogo de confirmación. Devuelve una promesa con true (aceptar) o false. */
-export function confirmar(titulo, texto, { si = 'Aceptar', no = 'Cancelar' } = {}) {
+export function confirmar(titulo, texto, { si = 'Aceptar', no = 'Cancelar', html = false } = {}) {
   return new Promise((resolver) => {
     const capa = $('#confirmar');
     $('h2', capa).textContent = titulo;
-    $('p', capa).textContent = texto;
+    if (html) $('.texto', capa).innerHTML = texto;
+    else $('.texto', capa).textContent = texto;
     const bSi = $('.si', capa), bNo = $('.no', capa);
     bSi.textContent = si;
     bNo.textContent = no;

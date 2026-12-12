@@ -74,12 +74,22 @@ export class Minimapa {
   }
 
   /** Redibuja; `vista` = casilla central de la cámara. */
-  dibujar(estado, vista) {
+  dibujar(estado, vista, explorada = null) {
     this.estado = estado;
     const { ancho } = estado.mapa;
     const c = this.ctx, s = this.celda;
     c.drawImage(this.fondo, 0, 0);
     const pos = (t) => centroPixel(t, ancho, s);
+    if (explorada) {
+      // Niebla: lo no explorado se tapa.
+      c.fillStyle = '#c3cfd8';
+      const n = estado.mapa.casillas.length;
+      for (let t = 0; t < n; t++) {
+        if (explorada(t)) continue;
+        const [x, y] = pos(t);
+        c.fillRect(Math.floor(x - s / 2), Math.floor(y - s / 2), s + 1, s + 1);
+      }
+    }
     for (const ci of Object.values(estado.ciudades)) {
       const [x, y] = pos(ci.casilla);
       c.fillStyle = this.colorDe(ci.dueno);

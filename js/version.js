@@ -1,7 +1,27 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.0',
+    fecha: '2026-12-12',
+    titulo: 'A jugar: turnos, órdenes y pantalla final',
+    cambios: [
+      'Partida completa contra bots: selecciona con clic izquierdo y ordena con clic derecho (mover o atacar).',
+      'Ruta con el número de turno en que llega cada tramo, y previsión del combate antes de atacar.',
+      'Panel de ciudad (B), árbol de tecnologías (T) y diplomacia con tratos de recursos, paz y alianza (D).',
+      'Atajos: Espacio (siguiente unidad sin órdenes), Intro (terminar turno), F (fundar), L (registro).',
+      'Aviso de unidades sin órdenes, ciudades paradas o sin investigación antes de terminar el turno.',
+      'Repetición animada del turno (movimientos, flechas, combates, fundaciones) que se puede acelerar o saltar.',
+      'Niebla de guerra en 3D y en el minimapa: nubes sobre lo inexplorado y sombra sobre lo que no ves ahora.',
+      'Barra superior con el saldo previsto de cada recurso, prestigio, tecnología en curso y turno.',
+      'Registro de sucesos plegable; un clic en un suceso lleva la cámara allí.',
+      'Pantalla final con clasificación y gráficas de prestigio, territorio y ejército por turno.',
+      'Duración de la partida (corta, normal o larga) al crearla.',
+      'Autoguardado cada turno y «Continuar partida» en el menú; exportar e importar partidas como código o archivo.',
+      'Sonidos sintetizados (se pueden quitar en Ajustes) y ajuste de velocidad de la repetición.',
+    ],
+  },
   {
     version: '0.4.0',
     fecha: '2026-12-12',
