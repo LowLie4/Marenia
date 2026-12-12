@@ -79,7 +79,7 @@ export const PASOS = [
   {
     id: 'unidades',
     titulo: 'Tus unidades',
-    texto: 'Las figuritas con peana de tu color son tus unidades. Empiezas con un <b>colono</b> (funda ciudades), un <b>explorador</b> (rápido, no lucha) y un <b>lancero</b> (defiende).<br><small>Fundar ciudades y mover unidades llega en la próxima fase del juego.</small>',
+    texto: 'Las figuritas con peana de tu color son tus unidades. Empiezas con un <b>colono</b> (funda ciudades), un <b>explorador</b> (rápido, no lucha) y un <b>lancero</b> (defiende).<br><small>En partida: elige una unidad y haz <b>clic derecho</b> para moverla; con el colono, <kbd>F</kbd> funda una ciudad.</small>',
     objetivo: 'Selecciona la casilla de tu colono',
     comprobar: (c) => c.sel >= 0 && esColono(c.estado, c.yo)(c.sel),
     mostrar: (estado, yo) => masCercana(estado, yo, esColono(estado, yo)),
@@ -125,7 +125,7 @@ export const PASOS = [
   {
     id: 'turnos',
     titulo: 'Turnos simultáneos',
-    texto: 'En Marenia <b>todos juegan a la vez</b>. En la <b>fase de órdenes</b> cada jugador planea: mover, atacar, fundar, construir, investigar… Cuando todos pulsan «Terminar turno» (o se acaba el tiempo), llega la <b>fase de resolución</b> y las órdenes se cumplen a la vez y en un orden fijo. Si dos unidades enemigas quieren la misma casilla, ¡combaten!<br><small>Los turnos llegan en la próxima fase del juego.</small>',
+    texto: 'En Marenia <b>todos juegan a la vez</b>. En la <b>fase de órdenes</b> cada jugador planea: mover, atacar, fundar, construir, investigar… Cuando todos pulsan «Terminar turno» (o se acaba el tiempo), llega la <b>fase de resolución</b> y las órdenes se cumplen a la vez y en un orden fijo. Si dos unidades enemigas quieren la misma casilla, ¡combaten!<br><small>En partida: <kbd>Intro</kbd> termina tu turno y <kbd>Espacio</kbd> salta a la siguiente unidad sin órdenes.</small>',
   },
   {
     id: 'victoria',

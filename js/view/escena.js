@@ -4,6 +4,7 @@ import { Mapa3D, TAM } from './mapa3d.js';
 import { ControlCamara } from './camara.js';
 import { figuraUnidad, figuraCiudad } from './figuras.js';
 import { COLORES } from '../rules/data.js';
+import { Niebla, Rutas, Efectos } from './capas3d.js';
 
 export class Escena {
   /**
@@ -76,6 +77,16 @@ export class Escena {
     escena.add(this.grupoFiguras);
     this.actualizarFiguras(estado);
 
+    // Niebla de guerra (solo en partida), rutas planificadas y efectos de la repetición.
+    if (ajustes.niebla) {
+      this.niebla = new Niebla(this.mapa3d);
+      escena.add(this.niebla.grupo);
+    }
+    this.rutas = new Rutas(this.mapa3d);
+    this.efectos = new Efectos(this);
+    escena.add(this.rutas.grupo, this.efectos.grupo);
+    this.tweens = [];
+
     this.raycaster = new THREE.Raycaster();
     this.raton = new THREE.Vector2();
     this.ratonDentro = false;
@@ -126,6 +137,56 @@ export class Escena {
         this.grupoFiguras.add(f);
       });
     }
+  }
+
+  /** Actualiza la niebla de guerra. */
+  ponerNiebla(explorada, visibles) {
+    this.niebla?.actualizar(explorada, visibles);
+  }
+
+  /** Posición 3D del centro de una casilla, a ras de superficie. */
+  punto(t, alto = 0) {
+    const [x, z] = this.mapa3d.centro(t);
+    return new THREE.Vector3(x, this.mapa3d.alturaSuperficie(t) + alto, z);
+  }
+
+  /** Mueve suavemente un objeto hasta una posición. Devuelve una promesa. */
+  deslizar(obj, hasta, ms, { salto = 0, vuelta = false } = {}) {
+    return new Promise((fin) => {
+      this.tweens.push({ obj, desde: obj.position.clone(), hasta: hasta.clone(), ms: Math.max(1, ms), t: 0, salto, vuelta, fin });
+    });
+  }
+
+  /** Desvanece y quita una figura. */
+  desvanecer(obj, ms) {
+    obj.traverse((h) => { if (h.material) { h.material = h.material.clone(); h.material.transparent = true; } });
+    return new Promise((fin) => this.tweens.push({ obj, ms: Math.max(1, ms), t: 0, desvanecer: true, fin }));
+  }
+
+  /** Termina al instante todas las animaciones en curso. */
+  acabarAnimaciones() {
+    for (const tw of this.tweens) tw.t = tw.ms;
+    this.actualizarTweens(0);
+  }
+
+  actualizarTweens(dt) {
+    for (const tw of this.tweens) {
+      tw.t += dt * 1000;
+      const f = Math.min(1, tw.t / tw.ms);
+      if (tw.desvanecer) {
+        tw.obj.traverse((h) => { if (h.material) h.material.opacity = 1 - f; });
+        if (f >= 1) tw.obj.parent?.remove(tw.obj);
+        continue;
+      }
+      // Ida (y vuelta en los ataques cuerpo a cuerpo), con una curva suave.
+      const g = tw.vuelta ? Math.sin(f * Math.PI) * 0.45 : f * f * (3 - 2 * f);
+      tw.obj.position.lerpVectors(tw.desde, tw.hasta, g);
+      if (tw.salto) tw.obj.position.y += Math.sin(f * Math.PI) * tw.salto;
+      if (tw.vuelta && f >= 1) tw.obj.position.copy(tw.desde);
+    }
+    const acabados = this.tweens.filter((tw) => tw.t >= tw.ms);
+    this.tweens = this.tweens.filter((tw) => tw.t < tw.ms);
+    for (const tw of acabados) tw.fin();
   }
 
   instalarRaton() {
@@ -240,6 +301,8 @@ export class Escena {
     this.sol.position.set(o.x + 12, 22, o.z + 8);
     this.sol.target.position.copy(o);
     this.mapa3d.animar(tiempo);
+    this.actualizarTweens(dt);
+    this.efectos.actualizar(dt);
     if (this.ratonDentro && !this.control.arrastre) this.ponerHover(this.casillaRayo(this.raton));
     const pulso = 0.85 + Math.sin(tiempo * 4) * 0.1;
     this.anilloSel.scale.setScalar(pulso);
@@ -251,6 +314,8 @@ export class Escena {
     this.activa = false;
     window.removeEventListener('resize', this._redimensionar);
     this.control.destruir();
+    this.niebla?.destruir();
+    this.rutas.limpiar();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

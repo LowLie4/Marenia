@@ -1,7 +1,66 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.2.0';
+export const VERSION = '0.6.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.6.0',
+    fecha: '2026-12-12',
+    titulo: 'Multijugador con amigos',
+    cambios: [
+      'Salas de 2 a 6 jugadores por internet, de navegador a navegador (WebRTC con Trystero): código de 5 letras o enlace ?sala=CÓDIGO.',
+      'El anfitrión guarda la partida, valida las órdenes y resuelve; cada jugador solo recibe lo que ve.',
+      'Turnos simultáneos con reloj de 1, 2 o 3 minutos (o sin límite); al acabarse el tiempo se juegan las órdenes dadas.',
+      'Los huecos libres los llevan bots. Reconexión con el mismo enlace y relevo del anfitrión si se va.',
+      'Chat público y privado (C).',
+      'Modo de prueba sin red con varias pestañas: añade ?red=local a la dirección.',
+    ],
+  },
+  {
+    version: '0.5.0',
+    fecha: '2026-12-12',
+    titulo: 'A jugar: turnos, órdenes y pantalla final',
+    cambios: [
+      'Partida completa contra bots: selecciona con clic izquierdo y ordena con clic derecho (mover o atacar).',
+      'Ruta con el número de turno en que llega cada tramo, y previsión del combate antes de atacar.',
+      'Panel de ciudad (B), árbol de tecnologías (T) y diplomacia con tratos de recursos, paz y alianza (D).',
+      'Atajos: Espacio (siguiente unidad sin órdenes), Intro (terminar turno), F (fundar), L (registro).',
+      'Aviso de unidades sin órdenes, ciudades paradas o sin investigación antes de terminar el turno.',
+      'Repetición animada del turno (movimientos, flechas, combates, fundaciones) que se puede acelerar o saltar.',
+      'Niebla de guerra en 3D y en el minimapa: nubes sobre lo inexplorado y sombra sobre lo que no ves ahora.',
+      'Barra superior con el saldo previsto de cada recurso, prestigio, tecnología en curso y turno.',
+      'Registro de sucesos plegable; un clic en un suceso lleva la cámara allí.',
+      'Pantalla final con clasificación y gráficas de prestigio, territorio y ejército por turno.',
+      'Duración de la partida (corta, normal o larga) al crearla.',
+      'Autoguardado cada turno y «Continuar partida» en el menú; exportar e importar partidas como código o archivo.',
+      'Sonidos sintetizados (se pueden quitar en Ajustes) y ajuste de velocidad de la repetición.',
+    ],
+  },
+  {
+    version: '0.4.0',
+    fecha: '2026-12-12',
+    titulo: 'Rivales con cabeza',
+    cambios: [
+      'Bots con tres niveles (Tranquilo, Normal, Ambicioso) y tres personalidades (explorador, mercader, conquistador).',
+      'Los bots solo ven lo que su niebla les deja y recuerdan las ciudades ajenas que han visto.',
+      'Exploran, fundan ciudades, llevan colonos y tropas en barco a otras islas, investigan, comercian y declaran guerras.',
+      'Impuestos: cada dos habitantes de una ciudad aportan una moneda de oro por turno.',
+    ],
+  },
+  {
+    version: '0.3.0',
+    fecha: '2026-12-12',
+    titulo: '¡Ya se puede jugar!',
+    cambios: [
+      'Motor de reglas: órdenes validadas, turnos simultáneos y resolución en orden fijo y determinista.',
+      'Movimiento con A* por pasos y a la vez, embarcar y desembarcar, y choques entre enemigos.',
+      'Ciudades: fundar, territorio, casillas trabajadas, crecimiento, edificios y unidades.',
+      'Economía con producción, mantenimiento, hambre y previsión del saldo.',
+      'Combate con terreno, murallas y apoyo de vecinos, y previsión exacta; conquista de ciudades.',
+      'Niebla de guerra con lo explorado y vista filtrada por jugador.',
+      'Diplomacia: guerra, paz, alianzas y tratos de recursos.',
+      'Ruinas y pecios con premios, prestigio y condiciones de victoria.',
+    ],
+  },
   {
     version: '0.2.0',
     fecha: '2026-12-12',
