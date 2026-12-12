@@ -738,7 +738,7 @@ function alPulsarTecla(e) {
 
 function alSoltarTecla(e) {
   if (e.key.toLowerCase() !== 'd' || !app.toqueD) return;
-  const corto = performance.now() - app.toqueD < 220;
+  const corto = performance.now() - app.toqueD < 320;
   app.toqueD = 0;
   if (corto && app.juego && !app.juego.ocupado && !hayCapaAbierta()) app.juego.abrirDiplomacia();
 }
