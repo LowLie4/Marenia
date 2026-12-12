@@ -319,3 +319,24 @@ button.peligro { border-color: rgba(255, 107, 90, 0.6); }
 .ficha-grafica .raya { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 0.4em; }
 .ficha-grafica b { font-variant-numeric: tabular-nums; }
 textarea { width: 100%; font: 0.8em ui-monospace, monospace; color: var(--texto); background: rgba(255,255,255,0.06); border: 1px solid var(--borde); border-radius: 8px; padding: 0.5em; resize: vertical; word-break: break-all; }
+
+/* ===== Multijugador ===== */
+.codigo, .codigo-grande { text-transform: uppercase; letter-spacing: 0.25em; font-weight: bold; }
+.codigo-grande { color: var(--acento); font-size: 1.2em; }
+.enlace-sala { display: flex; gap: 0.4em; margin: 0.6em 0; }
+.enlace-sala input { flex: 1; font-size: 0.85em; }
+#sala-plazas li { display: flex; align-items: center; gap: 0.4em; padding: 0.35em 0; border-bottom: 1px solid var(--borde); }
+#sala-plazas .desconectado { opacity: 0.5; }
+#form-crear, #form-unirse { display: flex; flex-direction: column; gap: 0.5em; }
+#chat { position: fixed; left: 12px; top: 58px; z-index: 10; width: 330px; display: flex; flex-direction: column; align-items: flex-start; }
+#btn-chat { background: var(--fondo); backdrop-filter: blur(6px); }
+#chat .caja-chat { display: none; width: 100%; margin-top: 6px; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio); backdrop-filter: blur(6px); overflow: hidden; }
+#chat.abierto .caja-chat { display: block; }
+#lista-chat { list-style: none; margin: 0; padding: 0.4em 0.6em; max-height: 30vh; overflow: auto; font-size: 0.88em; }
+#lista-chat li { padding: 0.2em 0; line-height: 1.35; }
+#lista-chat .privado { color: #d9b8ff; }
+#form-chat { display: flex; gap: 0.3em; padding: 0.4em; border-top: 1px solid var(--borde); }
+#form-chat select { max-width: 40%; font-size: 0.85em; }
+#form-chat input { flex: 1; min-width: 0; }
+#btn-turno.esperando { background: #3b5568; }
+@media (max-width: 760px) { #chat { display: none; } }

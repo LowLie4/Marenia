@@ -37,7 +37,37 @@ En partida:
   su niebla les deja (más la memoria de las ciudades que han visto): exploran, fundan, cruzan el mar en
   barco, comercian y hacen la guerra.
 
-Aún no hay multijugador en red (llega en la fase 6).
+### Multijugador
+
+- **🌐 Multijugador → Crear sala**: eliges jugadores (2 a 6), nivel de los bots, duración, tiempo por
+  turno (1, 2 o 3 minutos, o sin límite) y tamaño del mapa. Sale un **código de 5 letras** y un enlace
+  `index.html?sala=CÓDIGO` para pasar a tus amigos. Los huecos que nadie ocupe los llevan bots.
+- **Unirse**: con el código o abriendo el enlace. Cada navegador tiene su **clave de jugador** en
+  `localStorage`: con ella se vuelve a la misma plaza si se recarga la página o se corta la conexión.
+- **Anfitrión con autoridad**: quien crea la sala guarda el estado completo, valida las órdenes y
+  resuelve los turnos. A cada jugador solo le manda su vista con niebla y la repetición filtrada.
+- **Turnos simultáneos**: el botón muestra a quién se espera y el reloj; al acabarse el tiempo se juegan
+  las órdenes dadas hasta entonces (se envían al anfitrión según se dan). Se puede deshacer el «listo».
+- **Relevo del anfitrión**: el primer jugador conectado que no es el anfitrión recibe cada turno una copia
+  de respaldo del estado; si el anfitrión se va, pasa a ser el anfitrión y los demás siguen jugando.
+  *Contrapartida consciente*: ese jugador tiene en su navegador el estado completo (la interfaz no lo
+  enseña, pero un jugador con conocimientos podría mirarlo).
+- **Continuar**: el anfitrión guarda la partida cada turno; con «Continuar partida» vuelve a abrir la sala
+  con el mismo código.
+- **Chat** público o privado (`C`).
+- **Probar sin red**: abre `index.html?red=local` en varias pestañas del mismo navegador (usa
+  BroadcastChannel en vez de WebRTC). Para tener jugadores distintos en el mismo navegador, usa una
+  ventana privada u otro perfil (la clave de jugador va en `localStorage`).
+
+La conexión usa [Trystero](https://github.com/dmotz/trystero) con señalización por relés públicos de
+Nostr; los datos de la partida viajan directamente entre navegadores por WebRTC. Algunas redes muy
+cerradas (NAT simétrica) pueden impedir la conexión, porque no hay servidor TURN.
+
+#### Mensajes de red
+
+Lista fija (`js/net/protocolo.js`, solo crece al final): `unirse`, `sala`, `rechazo`, `vista`,
+`ordenes`, `listo`, `turno`, `estado`, `chat`, `respaldo`, `anfitrion`. La vista que recibe cada
+cliente tiene el mismo formato que el estado, filtrado por la niebla.
 
 ## Controles
 
@@ -60,6 +90,7 @@ Aún no hay multijugador en red (llega en la fase 6).
 | Tecnologías | `T` |
 | Diplomacia | `D` (toque corto; mantenida mueve la cámara) |
 | Registro de sucesos | `L` |
+| Chat (en red) | `C` |
 
 ## Cómo jugar en local
 
@@ -87,7 +118,9 @@ independiente del orden de llegada de las órdenes), el combate (la previsión c
 terreno y murallas cuentan), las órdenes tramposas rechazadas (mover demasiado lejos, construir sin
 recursos, mandar unidades ajenas), la niebla (lo que se manda a un jugador no tiene unidades ni ciudades
 que no ve), guardar y cargar (estado idéntico, la partida sigue igual, códigos de exportación), los bots
-(4 bots acaban una partida con ganador dentro del límite; misma semilla, mismo resultado) y el tutorial.
+(4 bots acaban una partida con ganador dentro del límite; misma semilla, mismo resultado), la red
+(sala, inicio, niebla en lo que se manda, órdenes ajenas rechazadas, turno simultáneo y chat privado,
+con el transporte local) y el tutorial.
 
 Para simular partidas entre bots y mirar el equilibrio se puede usar el mismo motor desde Node
 (`js/rules/bot.js` → `jugarBot`, `js/rules/resolve.js` → `resolverTurno`).
@@ -126,11 +159,13 @@ js/rules/           LÓGICA PURA, sin DOM ni Three.js
   resolve.js        resolución del turno en 7 pasos fijos
   bot.js            inteligencia de los bots (solo con su vista)
 js/game/            anfitrión local (estado completo + bots) y exportar/importar
+js/net/             multijugador: protocolo, transporte (Trystero o BroadcastChannel) y anfitrión/cliente
 js/view/            Three.js: mapa 3D, figuras, cámara, niebla, rutas y efectos
 js/ui/              interfaz DOM: partida (juego.js), paneles, gráficas, sonido, información, minimapa,
                     manual, ajustes, nueva partida y tutorial
 tests/              tests de node --test
 vendor/three/       Three.js 0.160 (licencia MIT incluida)
+vendor/trystero/    Trystero 0.21.8 empaquetado en un archivo (licencias MIT incluidas)
 ```
 
 ### Estado de la partida
@@ -177,8 +212,8 @@ de la semilla de la partida y del turno, así que el mismo estado y las mismas �
 3. ✅ Mar: puertos, barcos, embarcar y desembarcar, exploración y niebla.
 4. ✅ Combate y conquista, con previsión, registro de sucesos y repetición animada.
 5. ✅ Bots (Tranquilo, Normal y Ambicioso).
-6. Multijugador P2P (Trystero) con anfitrión con autoridad.
-7. ✅ Diplomacia y comercio (falta el chat, que llega con el multijugador).
+6. ✅ Multijugador P2P (Trystero) con anfitrión con autoridad, reloj, reconexión y relevo del anfitrión.
+7. ✅ Diplomacia, comercio y chat.
 8. ✅ Tecnologías, maravilla, condiciones de victoria y pantalla final con gráficas.
 9. ✅ Guardar y cargar, exportar e importar.
 10. Pulido: ✅ tutorial, sonidos y ajustes; falta afinar el equilibrio con más simulaciones.
@@ -187,3 +222,4 @@ de la semilla de la partida y del turno, así que el mismo estado y las mismas �
 
 - Código del juego: propio.
 - [Three.js](https://threejs.org/) 0.160 en `vendor/three/` con licencia MIT (ver `vendor/three/LICENSE`).
+- [Trystero](https://github.com/dmotz/trystero) 0.21.8 y [@noble/secp256k1](https://github.com/paulmillr/noble-secp256k1) en `vendor/trystero/`, con licencia MIT (ver `vendor/trystero/LICENSE`).

@@ -64,6 +64,17 @@
 
   <button id="btn-turno" hidden>Terminar turno</button>
 
+  <aside id="chat" hidden>
+    <button id="btn-chat" title="Chat (C)">💬 Chat <b id="num-chat"></b></button>
+    <div class="caja-chat">
+      <ol id="lista-chat"></ol>
+      <form id="form-chat" autocomplete="off">
+        <select id="chat-para" title="Para quién"></select>
+        <input id="chat-texto" maxlength="280" placeholder="Escribe y pulsa Intro">
+      </form>
+    </div>
+  </aside>
+
   <div id="repeticion" hidden>
     <span>⏳ Así ha ido el turno…</span>
     <button id="btn-acelerar" title="Más rápido">⏩ Acelerar</button>
@@ -87,7 +98,7 @@
         <button id="btn-como">📖 Cómo se juega</button>
         <button id="btn-ajustes-menu">⚙️ Ajustes</button>
         <button id="btn-continuar" hidden>▶️ Continuar partida <small></small></button>
-        <button disabled title="Llegará en la fase 6">🌐 Multijugador <small>próximamente</small></button>
+        <button id="btn-multi">🌐 Multijugador <small>con amigos</small></button>
       </nav>
       <p class="pie">v<span id="version"></span> · <a href="#" id="ver-cambios">novedades</a></p>
     </div>
@@ -247,6 +258,49 @@
       <div id="fin-clasificacion"></div>
       <div id="fin-graficas"></div>
       <div class="acciones"><button id="fin-mapa">🗺️ Ver el mapa</button><button id="fin-menu" class="primario">Volver al menú</button></div>
+    </div>
+  </section>
+
+  <!-- Multijugador: crear o unirse -->
+  <section id="multi" class="capa" hidden>
+    <div class="tarjeta ancha">
+      <h2>🌐 Multijugador</h2>
+      <p class="nota">Turnos simultáneos por internet, de navegador a navegador. Uno crea la sala (es el anfitrión: guarda la partida y resuelve los turnos) y los demás se unen con el código.</p>
+      <div class="columnas">
+        <form id="form-crear" class="col" autocomplete="off">
+          <h3>Crear sala</h3>
+          <label class="campo">Tu nombre <input name="nombre" maxlength="24" placeholder="Tú"></label>
+          <label class="campo">Jugadores
+            <select name="jugadores"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+          </label>
+          <p class="nota">Los huecos que no ocupe nadie los llevarán bots.</p>
+          <label class="campo">Bots <select name="nivelBots"><option value="tranquilo">Tranquilos</option><option value="normal" selected>Normales</option><option value="ambicioso">Ambiciosos</option></select></label>
+          <label class="campo">Duración <select name="duracion"><option value="40">Corta (40 turnos)</option><option value="60" selected>Normal (60 turnos)</option><option value="90">Larga (90 turnos)</option></select></label>
+          <label class="campo">Tiempo por turno <select name="temporizador"><option value="60">1 minuto</option><option value="120" selected>2 minutos</option><option value="180">3 minutos</option><option value="0">Sin límite</option></select></label>
+          <label class="campo">Mapa pequeño (solo 2 jugadores) <input type="checkbox" name="pequeno"></label>
+          <button type="submit" class="primario">Crear sala</button>
+        </form>
+        <form id="form-unirse" class="col" autocomplete="off">
+          <h3>Unirse</h3>
+          <label class="campo">Tu nombre <input name="nombre" maxlength="24" placeholder="Tú"></label>
+          <label class="campo">Código de la sala <input name="codigo" maxlength="5" placeholder="ABCDE" class="codigo"></label>
+          <button type="submit" class="primario">Unirse</button>
+          <p class="nota">También puedes abrir directamente el enlace que te pase el anfitrión.</p>
+        </form>
+      </div>
+      <div class="acciones"><button class="cerrar">Volver</button></div>
+    </div>
+  </section>
+
+  <!-- Sala de espera -->
+  <section id="sala" class="capa" hidden>
+    <div class="tarjeta">
+      <h2>Sala <span id="sala-codigo" class="codigo-grande"></span></h2>
+      <p id="sala-estado" class="nota"></p>
+      <div class="enlace-sala"><input id="sala-enlace" readonly><button id="btn-copiar-enlace">📋 Copiar enlace</button></div>
+      <ul id="sala-plazas" class="huecos"></ul>
+      <p id="sala-opciones" class="nota"></p>
+      <div class="acciones"><button id="btn-sala-salir">Salir</button><button id="btn-sala-empezar" class="primario" hidden>⛵ Empezar partida</button></div>
     </div>
   </section>
 

@@ -91,3 +91,15 @@ export function sucesoVisible(e, s, pid, ve = visibles(e, pid)) {
   if (s.jugadores?.includes(pid)) return true;
   return s.casilla !== undefined && ve.has(s.casilla);
 }
+
+/**
+ * Deja solo los pasos de la repetición que el jugador pudo ver (antes o después del turno),
+ * para no revelar movimientos ocultos por la niebla.
+ */
+export function filtrarAnimacion(animacion, veAntes, veDespues) {
+  const ve = (t) => veAntes.has(t) || veDespues.has(t);
+  return animacion.filter((a) => {
+    if (a.tipo === 'mover' || a.tipo === 'disparo' || a.tipo === 'combate') return ve(a.de) || ve(a.a);
+    return ve(a.casilla);
+  });
+}

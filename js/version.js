@@ -1,7 +1,20 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.6.0',
+    fecha: '2026-12-12',
+    titulo: 'Multijugador con amigos',
+    cambios: [
+      'Salas de 2 a 6 jugadores por internet, de navegador a navegador (WebRTC con Trystero): código de 5 letras o enlace ?sala=CÓDIGO.',
+      'El anfitrión guarda la partida, valida las órdenes y resuelve; cada jugador solo recibe lo que ve.',
+      'Turnos simultáneos con reloj de 1, 2 o 3 minutos (o sin límite); al acabarse el tiempo se juegan las órdenes dadas.',
+      'Los huecos libres los llevan bots. Reconexión con el mismo enlace y relevo del anfitrión si se va.',
+      'Chat público y privado (C).',
+      'Modo de prueba sin red con varias pestañas: añade ?red=local a la dirección.',
+    ],
+  },
   {
     version: '0.5.0',
     fecha: '2026-12-12',

@@ -39,6 +39,7 @@ export const CONTROLES = [
   ['T', 'Tecnologías'],
   ['D', 'Diplomacia (toque corto; mantenida mueve la cámara)'],
   ['L', 'Abrir o cerrar el registro de sucesos'],
+  ['C', 'Chat (en partidas en red)'],
 ];
 
 export function tablaControles() {

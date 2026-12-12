@@ -2,7 +2,7 @@
 import { VERSION, CHANGELOG } from './version.js';
 import { semillaNueva } from './rng.js';
 import { crearPartida } from './rules/state.js';
-import { RECURSOS, IDS_RECURSOS, NOMBRES_BOTS } from './rules/data.js';
+import { RECURSOS, IDS_RECURSOS, NOMBRES_BOTS, COLORES } from './rules/data.js';
 import { Escena } from './view/escena.js';
 import { Minimapa } from './ui/minimapa.js';
 import { infoCasilla, escapar, colorJugador } from './ui/info.js';
@@ -21,6 +21,8 @@ import { explorada } from './rules/fog.js';
 import { ordenadas } from './rules/consultas.js';
 import { sonar } from './ui/sonido.js';
 import { exportarCodigo, importarTexto, nombreArchivo } from './game/archivo.js';
+import { PartidaRed } from './net/red.js';
+import { nuevoCodigo, limpiarCodigo } from './net/protocolo.js';
 
 /** Semilla del archipiélago que se ve de fondo en el menú. */
 const SEMILLA_VITRINA = 7310;
@@ -74,7 +76,9 @@ function iniciar() {
   $('#btn-salir').addEventListener('click', async () => {
     const ok = await confirmar('¿Salir al menú principal?', app.modo === 'tutorial'
       ? 'Saldrás del tutorial. Puedes repetirlo cuando quieras desde el menú.'
-      : 'La partida queda guardada: podrás seguirla con «Continuar partida».', { si: 'Salir', no: 'Seguir jugando' });
+      : app.anfitrion instanceof PartidaRed && app.anfitrion.rol !== 'anfitrion'
+        ? 'Podrás volver a la partida con el mismo enlace mientras siga abierta.'
+        : 'La partida queda guardada: podrás seguirla con «Continuar partida».', { si: 'Salir', no: 'Seguir jugando' });
     if (ok) volverAlMenu();
   });
   $$('.capa .cerrar').forEach((b) => b.addEventListener('click', () => { b.closest('.capa').hidden = true; }));
@@ -120,9 +124,35 @@ function iniciar() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  // Multijugador
+  $('#btn-multi').addEventListener('click', () => abrirMulti());
+  $('#form-crear').addEventListener('submit', crearSala);
+  $('#form-unirse').addEventListener('submit', unirseSala);
+  $('#btn-sala-salir').addEventListener('click', salirDeSala);
+  $('#btn-sala-empezar').addEventListener('click', () => {
+    const red = app.red;
+    if (!red || red.rol !== 'anfitrion') return;
+    red.empezar(semillaNueva());
+    arrancarRed(red, red.plazas.find((p) => p.clave === red.clave).pid);
+  });
+  $('#btn-copiar-enlace').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#sala-enlace').value); aviso('Enlace copiado'); } catch { $('#sala-enlace').select(); }
+  });
+  $('#btn-chat').addEventListener('click', () => {
+    $('#chat').classList.toggle('abierto');
+    $('#num-chat').textContent = '';
+    if ($('#chat').classList.contains('abierto')) $('#chat-texto').focus();
+  });
+  $('#form-chat').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const t = $('#chat-texto');
+    if (app.anfitrion instanceof PartidaRed && t.value.trim()) app.anfitrion.chatear(t.value, $('#chat-para').value || null);
+    t.value = '';
+  });
+
   // Partida
   $('#btn-continuar').addEventListener('click', continuarPartida);
-  $('#btn-turno').addEventListener('click', () => app.juego?.terminarTurno());
+  $('#btn-turno').addEventListener('click', () => (app.juego?.listo ? app.juego.cancelarListo() : app.juego?.terminarTurno()));
   $('#btn-registro').addEventListener('click', () => $('#registro').classList.toggle('abierto'));
   $('#btn-acelerar').addEventListener('click', () => app.juego?.acelerar());
   $('#btn-saltar').addEventListener('click', () => app.juego?.saltarRepeticion());
@@ -133,6 +163,11 @@ function iniciar() {
   window.addEventListener('keydown', alPulsarTecla);
   window.addEventListener('keyup', alSoltarTecla);
   pintarContinuar();
+  const sala = limpiarCodigo(new URLSearchParams(location.search).get('sala'));
+  if (sala) {
+    abrirMulti(sala);
+    if (leer(CLAVES.nombre, '')) unirseSala();
+  }
   montarVitrina();
   window.__mareniaLista = true;
   window.__marenia = app; // para depurar desde la consola y para las pruebas automáticas
@@ -199,12 +234,13 @@ function arrancarLocal(estado, registro = []) {
   app.yo = yo.id;
   app.modo = 'partida';
   app.anfitrion = new AnfitrionLocal(estado);
+  app.anfitrion.alResolver = autoguardar;
   autoguardar();
   montarPartida(registro);
 }
 
 async function abrirExportar() {
-  if (!app.anfitrion) { aviso('No hay ninguna partida que exportar'); return; }
+  if (!app.anfitrion?.estado) { aviso(app.anfitrion ? 'En red solo el anfitrión puede exportar la partida' : 'No hay ninguna partida que exportar'); return; }
   const codigo = await exportarCodigo(app.anfitrion.estado);
   $('#codigo-exportar').value = codigo;
   abrirCapa('exportar');
@@ -225,6 +261,172 @@ async function cargarImportada(ev) {
   } catch (e) {
     err.textContent = e.message;
     err.hidden = false;
+  }
+}
+
+// ---------- Multijugador ----------
+
+const redLocal = new URLSearchParams(location.search).get('red') === 'local';
+
+function nuevaRed(codigo, nombre) {
+  escribir(CLAVES.nombre, nombre);
+  return new PartidaRed({
+    codigo,
+    local: redLocal,
+    clave: miClave(),
+    nombre,
+    color: leer(CLAVES.nuevaPartida, {})?.color || 'rojo',
+    alSala: pintarSala,
+    alEmpezar: (d) => { const red = app.red; red.vistaInicial = d.vista; arrancarRed(red, d.pid); },
+    alRechazo: (motivo) => { aviso(motivo, 'error', 5000); salirDeSala(); },
+    alAviso: (t) => aviso(t, 'info', 4000),
+    alChat: anotarChat,
+    alResolver: autoguardar,
+  });
+}
+
+function abrirMulti(codigo = '') {
+  const nombre = leer(CLAVES.nombre, '');
+  $('#form-crear').nombre.value = nombre;
+  $('#form-unirse').nombre.value = nombre;
+  $('#form-unirse').codigo.value = codigo;
+  abrirCapa('multi');
+}
+
+async function crearSala(ev) {
+  ev.preventDefault();
+  const f = $('#form-crear');
+  const jugadores = Number(f.jugadores.value);
+  const opciones = {
+    jugadores,
+    nivelBots: f.nivelBots.value,
+    duracion: Number(f.duracion.value),
+    temporizador: Number(f.temporizador.value),
+    pequeno: f.pequeno.checked && jugadores === 2,
+  };
+  app.red = nuevaRed(nuevoCodigo(), f.nombre.value.trim() || 'Anfitrión');
+  cerrarCapa('multi');
+  abrirCapa('sala');
+  $('#sala-estado').textContent = 'Conectando…';
+  try {
+    await app.red.crear(opciones);
+  } catch (err) {
+    console.warn(err);
+    aviso('No se pudo crear la sala: revisa tu conexión', 'error', 5000);
+    salirDeSala();
+  }
+}
+
+async function unirseSala(ev) {
+  ev?.preventDefault();
+  const f = $('#form-unirse');
+  const codigo = limpiarCodigo(f.codigo.value);
+  if (!codigo) { aviso('El código tiene 4 o 5 letras', 'error'); return; }
+  app.red = nuevaRed(codigo, f.nombre.value.trim() || 'Jugador');
+  cerrarCapa('multi');
+  abrirCapa('sala');
+  pintarSala(null, codigo);
+  try {
+    await app.red.unirse();
+  } catch (err) {
+    console.warn(err);
+    aviso('No se pudo conectar: revisa tu conexión', 'error', 5000);
+    salirDeSala();
+  }
+}
+
+function enlaceSala(codigo) {
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  u.searchParams.set('sala', codigo);
+  if (redLocal) u.searchParams.set('red', 'local');
+  return u.toString();
+}
+
+function pintarSala(info, codigo = info?.codigo) {
+  const red = app.red;
+  if (!red || app.modo === 'partida') return;
+  $('#sala-codigo').textContent = codigo;
+  $('#sala-enlace').value = enlaceSala(codigo);
+  const anfitrion = red.rol === 'anfitrion';
+  $('#btn-sala-empezar').hidden = !anfitrion;
+  if (!info) {
+    $('#sala-estado').textContent = 'Buscando al anfitrión de la sala…';
+    $('#sala-plazas').innerHTML = '';
+    $('#sala-opciones').textContent = '';
+    return;
+  }
+  const o = info.opciones;
+  $('#sala-estado').textContent = anfitrion ? 'Pasa el enlace o el código. Cuando estéis, pulsa «Empezar».' : 'Esperando a que el anfitrión empiece la partida…';
+  const huecos = [];
+  for (let k = 0; k < o.jugadores; k++) {
+    const p = info.plazas[k];
+    huecos.push(p
+      ? `<li class="${p.conectado ? '' : 'desconectado'}"><span class="punto" style="background:${(COLORES.find((c) => c.id === p.color) || COLORES[0]).hex}"></span>${escapar(p.nombre)} ${p.anfitrion ? '<small>👑 anfitrión</small>' : ''}${p.conectado ? '' : ' <small>(desconectado)</small>'}</li>`
+      : '<li class="desconectado">🤖 <small>hueco libre: lo llevará un bot</small></li>');
+  }
+  $('#sala-plazas').innerHTML = huecos.join('');
+  const tiempo = o.temporizador ? `${o.temporizador / 60} min por turno` : 'sin límite de tiempo';
+  $('#sala-opciones').textContent = `${o.jugadores} jugadores · ${o.duracion} turnos · ${tiempo}${o.pequeno ? ' · mapa pequeño' : ''}`;
+}
+
+function salirDeSala() {
+  app.red?.salir();
+  app.red = null;
+  cerrarCapa('sala');
+  if (new URLSearchParams(location.search).has('sala')) history.replaceState(null, '', location.pathname + (redLocal ? '?red=local' : ''));
+}
+
+/** Arranca la interfaz de una partida en red (como anfitrión o como cliente). */
+function arrancarRed(red, pid) {
+  app.anfitrion = red;
+  app.yo = pid;
+  app.modo = 'partida';
+  $('#lista-chat').innerHTML = '';
+  $('#num-chat').textContent = '';
+  montarPartida();
+  pintarDestinosChat();
+  if (red.rol === 'anfitrion') red.difundirEstado();
+  autoguardar();
+  aviso(`Partida en red · sala ${red.codigo}`);
+}
+
+async function reanudarRed(estado, info, registro) {
+  app.red = nuevaRed(info.codigo, leer(CLAVES.nombre, 'Anfitrión'));
+  app.red.local = info.local;
+  try {
+    await app.red.reanudar(estado, info.plazas, info.opciones);
+  } catch (err) {
+    console.warn(err);
+    aviso('No se pudo volver a abrir la sala', 'error');
+    return;
+  }
+  const mia = info.plazas.find((p) => p.clave === miClave());
+  arrancarRed(app.red, mia?.pid || 'j0');
+  app.juego.registro = registro;
+  aviso(`Sala ${info.codigo} abierta de nuevo: los demás pueden volver con el mismo enlace`, 'info', 5000);
+}
+
+function pintarDestinosChat() {
+  const v = app.juego?.vista;
+  if (!v) return;
+  $('#chat-para').innerHTML = '<option value="">A todos</option>' + v.jugadores.filter((j) => j.id !== app.yo && !j.bot).map((j) => `<option value="${j.id}">🔒 ${escapar(j.nombre)}</option>`).join('');
+}
+
+function anotarChat(m) {
+  const v = app.juego?.vista;
+  const nombre = (id) => escapar(v?.jugadores.find((j) => j.id === id)?.nombre ?? id);
+  const li = document.createElement('li');
+  if (m.para) li.className = 'privado';
+  li.innerHTML = `<b style="color:${v ? colorJugador(v, m.de) : '#fff'}">${nombre(m.de)}</b>${m.para ? ` <small>→ ${m.para === app.yo ? 'ti' : nombre(m.para)} 🔒</small>` : ''}: `;
+  li.appendChild(document.createTextNode(m.texto));
+  $('#lista-chat').appendChild(li);
+  $('#lista-chat').scrollTop = 1e9;
+  if (!$('#chat').classList.contains('abierto') && m.de !== app.yo) {
+    const n = $('#num-chat');
+    n.textContent = String(Number(n.textContent || 0) + 1);
+    aviso(`💬 ${v?.jugadores.find((j) => j.id === m.de)?.nombre ?? ''}: ${m.texto}`.slice(0, 120));
   }
 }
 
@@ -255,6 +457,7 @@ function continuarPartida() {
   if (!g) return;
   try {
     const estado = deserializar(g.estado);
+    if (g.red) { reanudarRed(estado, g.red, g.registro || []); return; }
     arrancarLocal(estado, g.registro || []);
     aviso(`Partida recuperada: turno ${estado.turno}`);
   } catch (err) {
@@ -268,13 +471,16 @@ function continuarPartida() {
 function autoguardar() {
   if (!app.anfitrion || app.modo !== 'partida') return;
   const e = app.anfitrion.estado;
+  if (!e) return; // los clientes en red no tienen el estado completo: guarda el anfitrión
   if (e.fase === 'fin') { escribir(CLAVES.autoguardado, null); return; }
+  const red = app.anfitrion instanceof PartidaRed ? app.anfitrion : null;
   escribir(CLAVES.autoguardado, {
     estado: serializar(e),
     yo: app.yo,
     guardado: Date.now(),
-    resumen: `turno ${e.turno} · ${e.jugadores.length} jugadores`,
+    resumen: `turno ${e.turno} · ${e.jugadores.length} jugadores${red ? ` · sala ${red.codigo}` : ''}`,
     registro: app.juego ? app.juego.registro.slice(-80) : [],
+    red: red ? { codigo: red.codigo, local: red.local, opciones: red.opciones, plazas: red.plazas.map((p) => ({ clave: p.clave, nombre: p.nombre, color: p.color, pid: p.pid })) } : null,
   });
 }
 
@@ -325,6 +531,7 @@ function montarPartida(registro = []) {
   const enPartida = app.modo === 'partida' && app.anfitrion;
   $('#btn-turno').hidden = !enPartida;
   $('#registro').hidden = !enPartida;
+  $('#chat').hidden = !(app.anfitrion instanceof PartidaRed);
   if (enPartida) {
     app.juego = new Juego({
       anfitrion: app.anfitrion,
@@ -414,8 +621,10 @@ function volverAlMenu() {
   app.tutorial?.destruir();
   app.tutorial = null;
   app.juego = null;
+  app.anfitrion?.salir?.();
   app.anfitrion = null;
   app.modo = 'menu';
+  $('#chat').hidden = true;
   ['#barra', '#panel-sel', '#panel-mini', '#tooltip', '#btn-turno', '#registro', '#repeticion'].forEach((s) => { $(s).hidden = true; });
   pintarContinuar();
   $$('.capa').forEach((c) => { if (c.id !== 'error-fatal') c.hidden = true; });
@@ -513,6 +722,11 @@ function alPulsarTecla(e) {
   } else if (j && k === 'd') {
     // D también mueve la cámara: un toque corto abre la diplomacia (ver alSoltarTecla).
     if (!e.repeat) app.toqueD = performance.now();
+  } else if (j && k === 'c' && !$('#chat').hidden) {
+    e.preventDefault();
+    $('#chat').classList.add('abierto');
+    $('#num-chat').textContent = '';
+    $('#chat-texto').focus();
   } else if (j && k === 'l') {
     $('#registro').classList.toggle('abierto');
   } else if (k === 'g' && enJuego) {
@@ -533,6 +747,7 @@ function bucleInterfaz(id = ++app.bucle) {
   if (id !== app.bucle || !app.escena || app.modo === 'menu') return;
   // Con un diálogo abierto, el teclado no mueve la cámara.
   app.escena.control.activa = !hayCapaAbierta();
+  if (app.juego?.finTiempo) app.juego.pintarBotonTurno();
   const o = app.escena.control.objetivo;
   app.minimapa?.dibujar(app.estado, app.escena.mapa3d.casillaEn(o.x, o.z), app.juego ? (t) => explorada(app.estado, app.yo, t) : null);
   setTimeout(() => requestAnimationFrame(() => bucleInterfaz(id)), 120);

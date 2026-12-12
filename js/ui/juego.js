@@ -37,6 +37,10 @@ export class Juego {
     this.registro = [];
     this.vista = anfitrion.vista(yo);
     this.ve = visibles(this.vista, yo);
+    this.listo = false;
+    this.infoRed = null;
+    this.finTiempo = null;
+    anfitrion.oyente = this;
   }
 
   // ---------- Datos ----------
@@ -85,6 +89,7 @@ export class Juego {
     this.pintarBarra();
     this.pintarBotonTurno();
     this.alCambiar();
+    if (!this.ocupado && !this.listo) this.ordenesCambiadas();
   }
 
   pintarRutas() {
@@ -160,9 +165,16 @@ export class Juego {
     const partes = [];
     if (pendientes) partes.push(`${pendientes} sin órdenes`);
     if (sinObra) partes.push(`${sinObra} ${sinObra === 1 ? 'ciudad parada' : 'ciudades paradas'}`);
+    const info = this.infoRed;
+    const reloj = this.finTiempo ? ` · ⏱ ${formatoTiempo(Math.max(0, (this.finTiempo - performance.now()) / 1000))}` : '';
     b.disabled = this.ocupado;
-    b.innerHTML = this.ocupado ? '⏳ Resolviendo…' : `Terminar turno <kbd>⏎</kbd><small>${partes.join(' · ') || 'todo listo'}</small>`;
-    b.classList.toggle('listo', !partes.length && !this.ocupado);
+    if (this.ocupado) b.innerHTML = '⏳ Resolviendo…';
+    else if (this.listo) {
+      const faltan = info ? info.esperando.map((id) => this.vista.jugadores.find((j) => j.id === id)?.nombre).filter(Boolean) : [];
+      b.innerHTML = `✅ Esperando${faltan.length ? ` a ${escapar(faltan.join(', '))}` : '…'}<small>clic para cambiar tus órdenes${reloj}</small>`;
+    } else b.innerHTML = `Terminar turno <kbd>⏎</kbd><small>${partes.join(' · ') || 'todo listo'}${reloj}</small>`;
+    b.classList.toggle('listo', !partes.length && !this.ocupado && !this.listo);
+    b.classList.toggle('esperando', !!this.listo);
   }
 
   pintarSeleccion() {
@@ -249,6 +261,7 @@ export class Juego {
   // ---------- Órdenes ----------
 
   dar(clave, o) {
+    if (this.listo) { aviso('Ya has terminado el turno: pulsa el botón para cambiar tus órdenes'); return false; }
     const motivo = validarOrden(this.vista, this.yo, o);
     if (motivo) { aviso(motivo, 'error'); this.sonido('error'); return false; }
     this.ordenes.set(clave, o);
@@ -268,6 +281,7 @@ export class Juego {
   /** Clic derecho: orden por defecto (mover o atacar). */
   async ordenar(t) {
     if (this.ocupado || t < 0) return;
+    if (this.listo) { aviso('Ya has terminado el turno: pulsa el botón para cambiar tus órdenes'); return; }
     const u = this.unidadSel();
     if (!u) {
       if (this.sel.ciudad) aviso('Las ciudades no se mueven: elige qué construir con B.');
@@ -429,7 +443,7 @@ export class Juego {
   // ---------- Fin de turno ----------
 
   async terminarTurno() {
-    if (this.ocupado || this.vista.fase === 'fin') return;
+    if (this.ocupado || this.listo || this.vista.fase === 'fin') return;
     const pendientes = this.misUnidades().filter((u) => this.sinOrdenes(u));
     const sinObra = this.ciudadesSinObra();
     const sinInv = !this.jugador.investigando && !this.ordenes.has('inv') && Object.keys(TECNOLOGIAS).some((id) => !this.jugador.tecnologias.includes(id));
@@ -444,44 +458,68 @@ export class Juego {
         return;
       }
     }
-    this.ocupado = true;
+    if (this.ocupado || this.listo) return;
+    this.listo = true;
     this.pintarBotonTurno();
     this.sonido('turno');
-    const antes = this.vista;
-    const veAntes = this.ve;
     // Un respiro para que se pinte el botón antes de calcular.
     await new Promise((r) => setTimeout(r, 30));
-    const r = this.anfitrion.terminarTurno({ [this.yo]: this.paquete() });
-    const rech = r.rechazadas[this.yo] || [];
+    this.anfitrion.listo(this.paquete(), this.vista.turno);
+  }
+
+  /** En red: vuelve a dar órdenes antes de que se resuelva el turno. */
+  cancelarListo() {
+    if (!this.listo || this.ocupado) return;
+    this.listo = false;
+    this.anfitrion.cancelarListo?.(this.vista.turno);
+    this.pintarBotonTurno();
+  }
+
+  /** Las órdenes cambiaron: en red se mandan ya (por si se acaba el tiempo). */
+  ordenesCambiadas() {
+    clearTimeout(this._envio);
+    this._envio = setTimeout(() => this.anfitrion.actualizar?.(this.paquete(), this.vista.turno), 300);
+  }
+
+  /** Llega el resultado del turno: { vista, animacion, rechazadas, final? }. */
+  async alTurno(r) {
+    if (r.vista.turno === this.vista.turno && r.vista.fase === this.vista.fase) return; // repetido
+    this.ocupado = true;
+    this.listo = false;
+    this.pintarBotonTurno();
+    cerrarCapasDeJuego();
+    const antes = this.vista;
     this.ordenes.clear();
     this.diplo = [];
-    this.vista = this.anfitrion.vista(this.yo);
+    this.vista = r.vista;
     this.ve = visibles(this.vista, this.yo);
     // Las unidades que ya no existen dejan de esperar.
     for (const id of [...this.esperando]) if (!this.vista.unidades[id]) this.esperando.delete(id);
-    await this.repetir(r.animacion, antes, veAntes);
+    await this.repetir(r.animacion || [], antes);
     this.ocupado = false;
     this.sel.unidad = this.sel.unidad && this.vista.unidades[this.sel.unidad] ? this.sel.unidad : null;
     if (this.sel.ciudad && this.vista.ciudades[this.sel.ciudad]?.dueno !== this.yo) this.sel.ciudad = null;
     this.refrescar();
     this.anotarSucesos(this.vista.sucesos);
-    for (const x of rech) aviso(`Orden rechazada: ${x.motivo}`, 'error');
-    if (this.vista.fase === 'fin') { this.alFin(this.anfitrion.estado); return; }
-    if (!this.jugador.vivo) { this.alFin(this.anfitrion.estado); return; }
+    for (const x of r.rechazadas || []) aviso(`Orden rechazada: ${x.motivo}`, 'error');
+    if (this.vista.fase === 'fin' || !this.jugador.vivo) { this.alFin(r.final || this.vista); return; }
     aviso(`Turno ${this.vista.turno}`);
+  }
+
+  /** Estado de la sala en red: quién está listo, quién conectado y cuánto queda. */
+  alEstado(info) {
+    this.infoRed = info;
+    if (info.quedan !== null && info.quedan !== undefined) this.finTiempo = performance.now() + info.quedan * 1000;
+    else this.finTiempo = null;
+    this.pintarBotonTurno();
   }
 
   // ---------- Repetición animada ----------
 
-  async repetir(animacion, antes, veAntes) {
+  /** La animación ya llega filtrada por la niebla desde el anfitrión. */
+  async repetir(vistos, antes) {
     const esc = this.escena();
     if (!esc) return;
-    const ve = new Set([...veAntes, ...this.ve]);
-    const vistos = animacion.filter((a) => {
-      if (a.tipo === 'mover') return ve.has(a.de) || ve.has(a.a);
-      if (a.tipo === 'disparo' || a.tipo === 'combate') return ve.has(a.de) || ve.has(a.a);
-      return ve.has(a.casilla);
-    });
     if (!vistos.length) return;
     const barra = $('#repeticion');
     barra.hidden = false;
@@ -558,6 +596,19 @@ export class Juego {
     $('#num-sucesos').textContent = String(nuevos.length);
     // Los importantes, también como aviso.
     for (const s of nuevos.filter((x) => ['conquista', 'guerra', 'paz', 'alianza', 'victoria', 'eliminado', 'maravilla', 'tecnologia'].includes(x.tipo)).slice(0, 4)) aviso(s.texto, s.tipo === 'guerra' || s.tipo === 'conquista' ? 'error' : 'info', 4000);
+  }
+}
+
+function formatoTiempo(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+/** Cierra los paneles que dependen del turno (ciudad, tecnologías, diplomacia, comercio, confirmación). */
+function cerrarCapasDeJuego() {
+  for (const id of ['ciudad', 'tecnologias', 'diplomacia', 'comercio', 'confirmar']) {
+    const c = document.getElementById(id);
+    if (c && !c.hidden) { c.hidden = true; c.dispatchEvent(new CustomEvent('cerrada')); }
   }
 }
 
