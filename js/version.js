@@ -1,7 +1,23 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.2.0',
+    fecha: '2026-12-12',
+    titulo: 'Tutorial, manual y menús nuevos',
+    cambios: [
+      'Tutorial interactivo de 15 pasos en un mapa fijo: cámara, selección, unidades, terreno, recursos, ruinas, minimapa, turnos y victoria. Cada objetivo se comprueba solo y hay un botón «Muéstramelo».',
+      'La primera partida rápida ofrece hacer el tutorial.',
+      'Manual «Cómo se juega» con pestañas, generado a partir del catálogo del juego: mapa, recursos, ciudades, unidades, tecnologías, turnos y victoria.',
+      'Portada nueva con el archipiélago en 3D girando de fondo.',
+      'Pantalla de nueva partida con tu nombre y color, huecos de jugadores con nivel de los bots, tamaño de mapa, semilla con dado y vista previa del archipiélago.',
+      'Ajustes: sombras, calidad, densidad del decorado, rejilla y velocidad de la cámara (se guardan en el navegador).',
+      'Menú de pausa (Esc), diálogo de confirmación y avisos emergentes.',
+      'Panel de casilla más claro, con color del terreno, rendimiento en fichas y estadísticas de las unidades.',
+      'Botones de cámara junto al minimapa (zoom, norte, volver a tu isla y rejilla) y tecla H para volver a tu isla.',
+    ],
+  },
   {
     version: '0.1.0',
     fecha: '2026-12-12',

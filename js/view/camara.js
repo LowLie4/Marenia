@@ -14,6 +14,8 @@ export class ControlCamara {
     this.teclas = new Set();
     this.arrastre = null;
     this.activa = true;
+    this.velocidad = 1; // multiplicador elegido en los ajustes
+    this.giroDestino = null;
 
     this._alPulsar = (e) => {
       if (e.button === 1 || e.button === 2) {
@@ -39,6 +41,7 @@ export class ControlCamara {
       e.preventDefault();
       const f = Math.exp(Math.sign(e.deltaY) * 0.12);
       this.distancia = THREE.MathUtils.clamp(this.distancia * f, 6, 70);
+      this.zoomDestino = null;
     };
     this._tecla = (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -74,13 +77,24 @@ export class ControlCamara {
     this.objetivo.z = THREE.MathUtils.clamp(this.objetivo.z, l.minZ, l.maxZ);
   }
 
+  /** Zoom suave por un factor (>1 aleja). */
+  zoom(factor) {
+    this.zoomDestino = THREE.MathUtils.clamp((this.zoomDestino || this.distancia) * factor, 6, 70);
+  }
+
+  /** Vuelve a dejar el norte arriba por el camino más corto. */
+  norte() {
+    const vueltas = Math.round(this.giro / (Math.PI * 2));
+    this.giroDestino = vueltas * Math.PI * 2;
+  }
+
   centrarEn(x, z) {
     this.destino = new THREE.Vector3(x, 0, z);
   }
 
   actualizar(dt) {
     if (this.activa) {
-      const vel = this.distancia * 1.1 * dt;
+      const vel = this.distancia * 1.1 * dt * this.velocidad;
       const t = this.teclas;
       let dx = 0, dz = 0;
       if (t.has('a') || t.has('arrowleft')) dx -= vel;
@@ -88,8 +102,16 @@ export class ControlCamara {
       if (t.has('w') || t.has('arrowup')) dz -= vel;
       if (t.has('s') || t.has('arrowdown')) dz += vel;
       if (dx || dz) this.desplazar(dx, dz);
-      if (t.has('q')) this.giro += 1.6 * dt;
-      if (t.has('e')) this.giro -= 1.6 * dt;
+      if (t.has('q')) { this.giro += 1.6 * dt * this.velocidad; this.giroDestino = null; }
+      if (t.has('e')) { this.giro -= 1.6 * dt * this.velocidad; this.giroDestino = null; }
+    }
+    if (this.giroDestino !== null) {
+      this.giro += (this.giroDestino - this.giro) * Math.min(1, dt * 8);
+      if (Math.abs(this.giroDestino - this.giro) < 0.002) { this.giro = this.giroDestino; this.giroDestino = null; }
+    }
+    if (this.zoomDestino) {
+      this.distancia += (this.zoomDestino - this.distancia) * Math.min(1, dt * 10);
+      if (Math.abs(this.zoomDestino - this.distancia) < 0.01) this.zoomDestino = null;
     }
     if (this.destino) {
       this.objetivo.lerp(this.destino, Math.min(1, dt * 8));

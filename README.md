@@ -6,15 +6,20 @@ en partidas de 45 a 90 minutos.
 
 Todo es original: nombres, arte (low-poly generado con código), reglas y textos.
 
-## Estado actual: fase 1 (la base)
+## Estado actual: fase 1 (la base) + tutorial y menús (v0.2.0)
 
 Por ahora se puede generar un archipiélago, verlo en 3D y explorarlo con la cámara:
 
-- **Partida rápida**: 2 jugadores en un mapa pequeño (22×16).
-- **Nueva partida local**: de 2 a 6 jugadores y una semilla opcional (la misma semilla da siempre el
-  mismo mapa).
-- Al pasar el ratón se ve la información de la casilla; con un clic queda seleccionada en el panel de
-  abajo a la izquierda. El minimapa (abajo a la derecha) mueve la cámara.
+- **Partida rápida**: tú y 1 bot en un mapa pequeño (22×16). La primera vez se ofrece el tutorial.
+- **Nueva partida**: tu nombre y color, de 2 a 6 jugadores (nivel de cada bot), mapa normal o pequeño
+  (solo para 2) y semilla, con vista previa del archipiélago. La misma semilla da siempre el mismo mapa.
+- **Tutorial**: 15 pasos interactivos en un mapa fijo que enseñan los controles y a leer el mapa. Cada
+  objetivo se comprueba solo; «Muéstramelo» centra la cámara en lo que buscas.
+- **Cómo se juega**: manual con pestañas generado desde el catálogo del juego (siempre al día). Marca
+  lo que todavía no se puede jugar.
+- **Ajustes**: sombras, calidad, decorado, rejilla y velocidad de cámara.
+- En partida: información al pasar el ratón, panel de selección, minimapa con botones de cámara y menú
+  de pausa con `Esc`.
 
 Aún no hay turnos, ciudades ni combate: llegan en las fases siguientes.
 
@@ -28,9 +33,10 @@ Aún no hay turnos, ciudades ni combate: llegan en las fases siguientes.
 | Zoom | rueda del ratón |
 | Girar la cámara | `Q` / `E` |
 | Centrar en una casilla | doble clic |
-| Mostrar u ocultar la rejilla | `G` |
+| Volver a tu isla | `H` o 🏠 |
+| Mostrar u ocultar la rejilla | `G` o ▦ |
 | Ayuda de controles | `?` |
-| Cancelar / cerrar | `Esc` |
+| Cancelar, cerrar o abrir el menú de pausa | `Esc` |
 
 ## Cómo jugar en local
 
@@ -53,7 +59,8 @@ npm test
 
 Cubren el aleatorio con semilla, las utilidades hexagonales y el A*, la generación del mapa
 (determinismo, una isla para cada jugador, reparto equilibrado, mar conectado, ruinas y pecios) y la
-creación, serialización y validación del estado.
+creación, serialización y validación del estado, y que cada paso del tutorial se pueda completar en su
+mapa fijo.
 
 ### Equilibrio del mapa (diferencias pactadas)
 
@@ -79,7 +86,8 @@ js/rules/           LÓGICA PURA, sin DOM ni Three.js
   mapgen.js         generación del archipiélago a partir de la semilla
   state.js          crear, serializar y validar el estado de la partida
 js/view/            Three.js: mapa 3D, figuras y cámara
-js/ui/              paneles DOM: información de casillas y minimapa
+js/ui/              interfaz DOM: información, minimapa, manual, ajustes, nueva partida y tutorial
+  pasos-tutorial.js pasos del tutorial (lógica pura, con tests)
 tests/              tests de node --test
 vendor/three/       Three.js 0.160 (licencia MIT incluida)
 ```

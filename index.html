@@ -30,64 +30,147 @@
 <body>
   <div id="juego"></div>
 
-  <!-- Barra superior -->
+  <!-- ===== Interfaz de partida ===== -->
   <header id="barra" hidden>
     <div class="marca">Marenia</div>
+    <div id="jugador"></div>
     <div id="recursos"></div>
     <div class="derecha">
       <span id="turno"></span>
-      <button id="btn-ayuda" title="Controles">?</button>
-      <button id="btn-menu" title="Menú">☰</button>
+      <button id="btn-manual" class="icono" title="Cómo se juega">📖</button>
+      <button id="btn-ayuda" class="icono" title="Controles (?)">⌨️</button>
+      <button id="btn-ajustes" class="icono" title="Ajustes">⚙️</button>
+      <button id="btn-menu" class="icono" title="Menú (Esc)">☰</button>
     </div>
   </header>
 
-  <!-- Panel de selección (abajo a la izquierda) -->
   <aside id="panel-sel" hidden></aside>
-  <!-- Minimapa (abajo a la derecha) -->
-  <aside id="panel-mini" hidden><canvas id="minimapa"></canvas></aside>
-  <!-- Información al pasar el ratón -->
-  <div id="tooltip" hidden></div>
 
-  <!-- Menú principal -->
+  <aside id="panel-mini" hidden>
+    <div id="controles-camara">
+      <button data-cam="mas" title="Acercar (rueda)">＋</button>
+      <button data-cam="menos" title="Alejar (rueda)">−</button>
+      <button data-cam="norte" title="Norte arriba (Q/E giran)">⟲</button>
+      <button data-cam="inicio" title="Volver a tu isla (H)">🏠</button>
+      <button data-cam="rejilla" title="Rejilla (G)">▦</button>
+    </div>
+    <canvas id="minimapa"></canvas>
+  </aside>
+
+  <div id="tooltip" hidden></div>
+  <div id="avisos" aria-live="polite"></div>
+  <section id="tutorial" hidden></section>
+
+  <!-- ===== Menú principal (sobre el archipiélago animado) ===== -->
   <section id="menu" class="capa">
-    <div class="tarjeta portada">
+    <div class="portada">
       <h1>Marenia</h1>
       <p class="sub">Islas en guerra</p>
-      <div class="botones">
-        <button id="btn-rapida" class="primario">Partida rápida</button>
-        <button id="btn-nueva">Nueva partida local</button>
-        <button disabled title="Llegará en la fase 6">Multijugador (próximamente)</button>
-      </div>
-      <form id="form-nueva" hidden>
-        <label>Jugadores
-          <select id="op-jugadores">
-            <option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
-          </select>
-        </label>
-        <label>Semilla <input id="op-semilla" placeholder="al azar" inputmode="numeric" maxlength="10"></label>
-        <button type="submit" class="primario">Generar archipiélago</button>
-      </form>
+      <nav class="botones">
+        <button id="btn-rapida" class="primario grande">⚡ Partida rápida <small>1 bot · mapa pequeño</small></button>
+        <button id="btn-nueva">🗺️ Nueva partida</button>
+        <button id="btn-tutorial">🎓 Tutorial</button>
+        <button id="btn-como">📖 Cómo se juega</button>
+        <button id="btn-ajustes-menu">⚙️ Ajustes</button>
+        <button disabled title="Llegará en la fase 6">🌐 Multijugador <small>próximamente</small></button>
+      </nav>
       <p class="pie">v<span id="version"></span> · <a href="#" id="ver-cambios">novedades</a></p>
     </div>
   </section>
 
-  <!-- Ayuda de controles -->
+  <!-- Nueva partida -->
+  <section id="nueva" class="capa" hidden>
+    <form id="form-nueva" class="tarjeta ancha" autocomplete="off">
+      <h2>Nueva partida</h2>
+      <div class="columnas">
+        <div class="col">
+          <label class="campo">Tu nombre <input id="np-nombre" maxlength="24" placeholder="Tú"></label>
+          <div class="campo">Tu color <div id="np-colores" class="colores"></div></div>
+          <div class="campo">Jugadores <div id="np-num" class="segmentos"></div></div>
+          <ul id="np-huecos" class="huecos"></ul>
+          <p class="nota">Los bots aún no juegan: su inteligencia llega en la fase 5.</p>
+          <div class="campo">Mapa
+            <div class="segmentos">
+              <label><input type="radio" name="np-tam" value="normal" checked> Normal</label>
+              <label><input type="radio" name="np-tam" value="pequeno"> Pequeño</label>
+            </div>
+          </div>
+          <label class="campo">Semilla
+            <span class="semilla"><input id="np-semilla" inputmode="numeric" maxlength="10"><button type="button" id="np-dado" title="Otra semilla">🎲</button></span>
+          </label>
+        </div>
+        <div class="col vista">
+          <canvas id="np-vista"></canvas>
+          <p id="np-info" class="nota"></p>
+          <p class="nota">La misma semilla y el mismo número de jugadores dan siempre el mismo archipiélago.</p>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="button" class="cerrar">Volver</button>
+        <button type="submit" class="primario">⛵ Zarpar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Menú de pausa -->
+  <section id="pausa" class="capa" hidden>
+    <div class="tarjeta estrecha">
+      <h2>Partida en pausa</h2>
+      <nav class="botones">
+        <button class="cerrar primario">Continuar</button>
+        <button data-abrir="manual">📖 Cómo se juega</button>
+        <button data-abrir="ayuda">⌨️ Controles</button>
+        <button data-abrir="ajustes">⚙️ Ajustes</button>
+        <button id="btn-salir">🚪 Salir al menú principal</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Cómo se juega -->
+  <section id="manual" class="capa" hidden>
+    <div class="tarjeta ancha">
+      <h2>Cómo se juega</h2>
+      <div id="contenido-manual"></div>
+      <div class="acciones"><button class="cerrar primario">Cerrar</button></div>
+    </div>
+  </section>
+
+  <!-- Controles -->
   <section id="ayuda" class="capa" hidden>
     <div class="tarjeta">
       <h2>Controles</h2>
-      <ul class="teclas">
-        <li><kbd>Clic izq.</kbd> seleccionar casilla</li>
-        <li><kbd>Clic der.</kbd> orden por defecto (mover o atacar)</li>
-        <li><kbd>Arrastrar der./central</kbd> desplazar la cámara</li>
-        <li><kbd>Rueda</kbd> zoom</li>
-        <li><kbd>W A S D</kbd> / <kbd>flechas</kbd> mover la cámara</li>
-        <li><kbd>Q</kbd> / <kbd>E</kbd> girar la cámara</li>
-        <li><kbd>Doble clic</kbd> centrar en una casilla</li>
-        <li><kbd>G</kbd> mostrar u ocultar la rejilla</li>
-        <li><kbd>Esc</kbd> cancelar / cerrar</li>
-      </ul>
-      <button class="cerrar primario">Entendido</button>
+      <div id="tabla-controles"></div>
+      <div class="acciones"><button class="cerrar primario">Entendido</button></div>
     </div>
+  </section>
+
+  <!-- Ajustes -->
+  <section id="ajustes" class="capa" hidden>
+    <form id="form-ajustes" class="tarjeta">
+      <h2>Ajustes</h2>
+      <fieldset>
+        <legend>Gráficos</legend>
+        <label class="campo">Sombras <input type="checkbox" name="sombras"></label>
+        <label class="campo">Calidad
+          <select name="calidad"><option value="alta">Alta</option><option value="baja">Baja (para portátiles)</option></select>
+        </label>
+        <label class="campo">Decorado (árboles y rocas)
+          <select name="densidad"><option value="1">Completo</option><option value="0.5">Medio</option><option value="0">Ninguno</option></select>
+        </label>
+        <label class="campo">Rejilla de casillas <input type="checkbox" name="rejilla"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Cámara</legend>
+        <label class="campo">Velocidad
+          <select name="velocidadCamara"><option value="0.6">Lenta</option><option value="1">Normal</option><option value="1.6">Rápida</option></select>
+        </label>
+      </fieldset>
+      <div class="acciones">
+        <button type="button" id="aj-tutorial">Volver a ofrecer el tutorial</button>
+        <button type="button" id="aj-restaurar">Restaurar</button>
+        <button type="button" class="cerrar primario">Hecho</button>
+      </div>
+    </form>
   </section>
 
   <!-- Novedades -->
@@ -95,7 +178,16 @@
     <div class="tarjeta">
       <h2>Novedades</h2>
       <div id="lista-cambios"></div>
-      <button class="cerrar primario">Cerrar</button>
+      <div class="acciones"><button class="cerrar primario">Cerrar</button></div>
+    </div>
+  </section>
+
+  <!-- Confirmación -->
+  <section id="confirmar" class="capa" hidden>
+    <div class="tarjeta estrecha">
+      <h2></h2>
+      <p></p>
+      <div class="acciones"><button class="no"></button><button class="si primario"></button></div>
     </div>
   </section>
 
