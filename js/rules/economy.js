@@ -73,6 +73,8 @@ export function produccionCiudad(e, c, terr = territorio(e)) {
   if (b.includes('cantera')) r.piedra += 2;
   if (b.includes('mina')) r.oro += 3;
   if (b.includes('mercado')) r.oro += 3;
+  // Impuestos: cada dos habitantes aportan una moneda.
+  r.oro += Math.floor(c.poblacion / 2);
   return r;
 }
 

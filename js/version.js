@@ -1,7 +1,18 @@
 // Versión del juego y registro de cambios (lo más reciente primero).
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.0',
+    fecha: '2026-12-12',
+    titulo: 'Rivales con cabeza',
+    cambios: [
+      'Bots con tres niveles (Tranquilo, Normal, Ambicioso) y tres personalidades (explorador, mercader, conquistador).',
+      'Los bots solo ven lo que su niebla les deja y recuerdan las ciudades ajenas que han visto.',
+      'Exploran, fundan ciudades, llevan colonos y tropas en barco a otras islas, investigan, comercian y declaran guerras.',
+      'Impuestos: cada dos habitantes de una ciudad aportan una moneda de oro por turno.',
+    ],
+  },
   {
     version: '0.3.0',
     fecha: '2026-12-12',

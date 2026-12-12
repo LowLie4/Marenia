@@ -75,7 +75,7 @@ export function vistaJugador(e, pid) {
   v.mapa.lugares = {};
   for (const l of Object.values(e.mapa.lugares)) if (explorada(e, pid, l.casilla)) v.mapa.lugares[l.id] = { ...l };
   v.jugadores = e.jugadores.map((j) => (j.id === pid ? structuredClone(j) : {
-    id: j.id, nombre: j.nombre, color: j.color, bot: j.bot, vivo: j.vivo, prestigio: j.prestigio,
+    id: j.id, nombre: j.nombre, color: j.color, bot: j.bot ? { nivel: j.bot.nivel } : null, vivo: j.vivo, prestigio: j.prestigio,
     recursos: null, tecnologias: sonAliados(e, j.id, pid) ? [...j.tecnologias] : [], investigando: null,
     inicio: null, clave: null, batallas: j.batallas, terminado: j.terminado,
   }));
