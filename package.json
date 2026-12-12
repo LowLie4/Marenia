@@ -1,0 +1,10 @@
+{
+  "name": "marenia",
+  "private": true,
+  "description": "Marenia: islas en guerra. Estrategia por turnos en el navegador.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "servir": "python3 -m http.server 8080"
+  }
+}

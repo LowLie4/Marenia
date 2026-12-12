@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marenia · Islas en guerra</title>
+  <meta name="description" content="Marenia: estrategia por turnos simultáneos en un archipiélago, para jugar con amigos en el navegador.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 56,18 56,46 32,60 8,46 8,18' fill='%232b93c9'/%3E%3Cpath d='M18 42 Q32 20 46 42 Z' fill='%238fca5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+  <script>
+    // La página nunca se queda en blanco: cualquier error se muestra en pantalla.
+    window.mostrarErrorFatal = function (mensaje) {
+      var caja = document.getElementById('error-fatal');
+      if (!caja) return;
+      caja.hidden = false;
+      var p = document.createElement('pre');
+      p.textContent = String(mensaje);
+      caja.querySelector('.detalle').appendChild(p);
+    };
+    window.addEventListener('error', function (e) { window.mostrarErrorFatal(e.message + (e.filename ? '\n' + e.filename + ':' + e.lineno : '')); });
+    window.addEventListener('unhandledrejection', function (e) { window.mostrarErrorFatal(e.reason && e.reason.stack || e.reason); });
+    setTimeout(function () {
+      if (!window.__mareniaLista) window.mostrarErrorFatal('El juego no ha arrancado. Tu navegador puede no admitir módulos ES o importmap (usa un navegador actualizado).');
+    }, 8000);
+  </script>
+</head>
+<body>
+  <div id="juego"></div>
+
+  <!-- Barra superior -->
+  <header id="barra" hidden>
+    <div class="marca">Marenia</div>
+    <div id="recursos"></div>
+    <div class="derecha">
+      <span id="turno"></span>
+      <button id="btn-ayuda" title="Controles">?</button>
+      <button id="btn-menu" title="Menú">☰</button>
+    </div>
+  </header>
+
+  <!-- Panel de selección (abajo a la izquierda) -->
+  <aside id="panel-sel" hidden></aside>
+  <!-- Minimapa (abajo a la derecha) -->
+  <aside id="panel-mini" hidden><canvas id="minimapa"></canvas></aside>
+  <!-- Información al pasar el ratón -->
+  <div id="tooltip" hidden></div>
+
+  <!-- Menú principal -->
+  <section id="menu" class="capa">
+    <div class="tarjeta portada">
+      <h1>Marenia</h1>
+      <p class="sub">Islas en guerra</p>
+      <div class="botones">
+        <button id="btn-rapida" class="primario">Partida rápida</button>
+        <button id="btn-nueva">Nueva partida local</button>
+        <button disabled title="Llegará en la fase 6">Multijugador (próximamente)</button>
+      </div>
+      <form id="form-nueva" hidden>
+        <label>Jugadores
+          <select id="op-jugadores">
+            <option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+          </select>
+        </label>
+        <label>Semilla <input id="op-semilla" placeholder="al azar" inputmode="numeric" maxlength="10"></label>
+        <button type="submit" class="primario">Generar archipiélago</button>
+      </form>
+      <p class="pie">v<span id="version"></span> · <a href="#" id="ver-cambios">novedades</a></p>
+    </div>
+  </section>
+
+  <!-- Ayuda de controles -->
+  <section id="ayuda" class="capa" hidden>
+    <div class="tarjeta">
+      <h2>Controles</h2>
+      <ul class="teclas">
+        <li><kbd>Clic izq.</kbd> seleccionar casilla</li>
+        <li><kbd>Clic der.</kbd> orden por defecto (mover o atacar)</li>
+        <li><kbd>Arrastrar der./central</kbd> desplazar la cámara</li>
+        <li><kbd>Rueda</kbd> zoom</li>
+        <li><kbd>W A S D</kbd> / <kbd>flechas</kbd> mover la cámara</li>
+        <li><kbd>Q</kbd> / <kbd>E</kbd> girar la cámara</li>
+        <li><kbd>Doble clic</kbd> centrar en una casilla</li>
+        <li><kbd>G</kbd> mostrar u ocultar la rejilla</li>
+        <li><kbd>Esc</kbd> cancelar / cerrar</li>
+      </ul>
+      <button class="cerrar primario">Entendido</button>
+    </div>
+  </section>
+
+  <!-- Novedades -->
+  <section id="cambios" class="capa" hidden>
+    <div class="tarjeta">
+      <h2>Novedades</h2>
+      <div id="lista-cambios"></div>
+      <button class="cerrar primario">Cerrar</button>
+    </div>
+  </section>
+
+  <!-- Error fatal: la página nunca se queda en blanco -->
+  <section id="error-fatal" class="capa" hidden>
+    <div class="tarjeta">
+      <h2>¡Vaya! Algo ha fallado</h2>
+      <p>Recarga la página. Si vuelve a pasar, copia este mensaje:</p>
+      <div class="detalle"></div>
+      <button onclick="location.reload()" class="primario">Recargar</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
